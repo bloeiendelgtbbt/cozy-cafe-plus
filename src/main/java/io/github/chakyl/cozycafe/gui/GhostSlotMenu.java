@@ -19,16 +19,17 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * (the item stays with the player). Clicking the slot with an item, or shift-clicking an inventory item, offers it.
  */
 public abstract class GhostSlotMenu extends AbstractContainerMenu {
+    @org.jetbrains.annotations.Nullable
     public final CafeManagerBlockEntity blockEntity;
     protected final Player player;
     protected final Level level;
     protected final SimpleContainer ghost = new SimpleContainer(1);
 
-    protected GhostSlotMenu(MenuType<?> type, int containerId, Inventory playerInventory, BlockEntity entity) {
+    protected GhostSlotMenu(MenuType<?> type, int containerId, Inventory playerInventory, @org.jetbrains.annotations.Nullable BlockEntity entity) {
         super(type, containerId);
         this.player = playerInventory.player;
         this.level = playerInventory.player.level();
-        this.blockEntity = (CafeManagerBlockEntity) entity;
+        this.blockEntity = entity instanceof CafeManagerBlockEntity cafe ? cafe : null;
         this.addSlot(new Slot(this.ghost, 0, 22, 113) {
             @Override
             public boolean mayPlace(ItemStack stack) {
@@ -74,6 +75,7 @@ public abstract class GhostSlotMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player pPlayer) {
-        return stillValid(ContainerLevelAccess.create(this.level, this.blockEntity.getBlockPos()), pPlayer, CozyRegistry.BlockRegistry.CAFE_MANAGER.get());
+        return this.blockEntity != null && !this.blockEntity.isRemoved()
+                && stillValid(ContainerLevelAccess.create(this.level, this.blockEntity.getBlockPos()), pPlayer, CozyRegistry.BlockRegistry.CAFE_MANAGER.get());
     }
 }

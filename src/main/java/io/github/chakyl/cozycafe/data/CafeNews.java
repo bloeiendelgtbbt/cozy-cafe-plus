@@ -89,9 +89,10 @@ public class CafeNews extends SavedData {
         MutableComponent line = Component.literal(" • ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal("«" + cafe.name() + "»").withStyle(ChatFormatting.YELLOW))
                 .append(" ");
-        line.append(cafe.stars() < 0
+        int stars = Math.min(5, cafe.stars());
+        line.append(stars < 0
                 ? Component.translatable("waypoint.cozyrestaurant.no_ratings").withStyle(ChatFormatting.GRAY)
-                : Component.literal("★".repeat(cafe.stars()) + "☆".repeat(5 - cafe.stars())).withStyle(ChatFormatting.GOLD));
+                : Component.literal("★".repeat(stars) + "☆".repeat(5 - stars)).withStyle(ChatFormatting.GOLD));
         line.append(Component.literal(" — ").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(cafe.pos().getX() + " " + cafe.pos().getY() + " " + cafe.pos().getZ()).withStyle(ChatFormatting.GOLD));
         if (!cafe.dimension().equals(Level.OVERWORLD.location())) {
@@ -126,10 +127,12 @@ public class CafeNews extends SavedData {
         CafeNews news = new CafeNews();
         for (Tag t : nbt.getList("openings", Tag.TAG_COMPOUND)) {
             CompoundTag tag = (CompoundTag) t;
+            if (!tag.hasUUID("cafe")) continue;
             news.openings.put(tag.getUUID("cafe"), new Opening(tag.getLong("time"), tag.hasUUID("owner") ? tag.getUUID("owner") : null));
         }
         for (Tag t : nbt.getList("lastSeen", Tag.TAG_COMPOUND)) {
             CompoundTag tag = (CompoundTag) t;
+            if (!tag.hasUUID("player")) continue;
             news.lastSeen.put(tag.getUUID("player"), tag.getLong("time"));
         }
         return news;

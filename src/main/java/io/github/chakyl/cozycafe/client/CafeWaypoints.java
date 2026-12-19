@@ -48,6 +48,7 @@ public final class CafeWaypoints {
     }
 
     private static List<CafeDirectory.Entry> cafes = List.of();
+    private static boolean received;
     private static Store store;
     private static boolean dirty;
     private static int timer;
@@ -58,11 +59,14 @@ public final class CafeWaypoints {
 
     public static void receive(List<CafeDirectory.Entry> list) {
         cafes = List.copyOf(list);
+        received = true;
         timer = RECONCILE_INTERVAL; // reconcile on the next tick
     }
 
     public static void clear() {
         cafes = List.of();
+        received = false;
+        timer = 0;
     }
 
     public static boolean hasXaero() {
@@ -71,7 +75,7 @@ public final class CafeWaypoints {
     }
 
     public static void tick(Minecraft minecraft) {
-        if (minecraft.player == null || minecraft.level == null || !hasXaero()) return;
+        if (!received || minecraft.player == null || minecraft.level == null || !hasXaero()) return;
         if (++timer < RECONCILE_INTERVAL) return;
         timer = 0;
         try {

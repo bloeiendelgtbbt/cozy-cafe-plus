@@ -27,7 +27,7 @@ public class ServerBoundPlaceOrderPacket implements EvilPacketsIHateThem.ServerH
     public ServerBoundPlaceOrderPacket(FriendlyByteBuf buffer) {
         this.tablePos = buffer.readBlockPos();
         // Never trust the size: an order has at most MAX_ORDER_SIZE positions.
-        int size = Math.min(buffer.readVarInt(), CafeManagerBlockEntity.MAX_ORDER_SIZE + 1);
+        int size = Math.max(0, Math.min(buffer.readVarInt(), CafeManagerBlockEntity.MAX_ORDER_SIZE + 1));
         List<ItemStack> read = new ArrayList<>();
         for (int i = 0; i < size; i++) read.add(buffer.readItem());
         this.items = read;

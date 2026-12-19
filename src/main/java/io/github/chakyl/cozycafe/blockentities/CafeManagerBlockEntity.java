@@ -260,6 +260,13 @@ public class CafeManagerBlockEntity extends BlockEntity implements MenuProvider 
         }
         boolean firstOpening = open && !this.everOpened && this.level instanceof ServerLevel;
         if (firstOpening) this.everOpened = true;
+        if (this.level != null && !this.level.isClientSide() && !this.isRemoved()) {
+            BlockState state = this.getBlockState();
+            if (state.hasProperty(io.github.chakyl.cozycafe.blocks.CafeManagerBlock.OPEN)
+                    && state.getValue(io.github.chakyl.cozycafe.blocks.CafeManagerBlock.OPEN) != open) {
+                this.level.setBlock(this.worldPosition, state.setValue(io.github.chakyl.cozycafe.blocks.CafeManagerBlock.OPEN, open), 3);
+            }
+        }
         this.markUpdated();
         if (this.level == null || this.level.isClientSide()) return;
         if (firstOpening) this.announceNewCafe((ServerLevel) this.level);
@@ -619,6 +626,10 @@ public class CafeManagerBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     @Nullable
+    public BlockPos getLinkedSign() {
+        return this.linkedSign;
+    }
+
     public void setLinkedSign(@Nullable BlockPos linkedSign) {
         this.linkedSign = linkedSign;
         this.markUpdated();

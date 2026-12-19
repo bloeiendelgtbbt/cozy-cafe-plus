@@ -84,13 +84,14 @@ public class ServingPlateItem extends Item {
         ItemStack plate = player.getItemInHand(hand);
         List<ItemStack> items = getItems(plate);
         if (!player.isCrouching() || items.isEmpty() || plate.getCount() != 1) return super.use(level, player, hand);
+        ItemStack removed = items.remove(items.size() - 1);
+        ItemStack updated = withItems(plate, items);
         if (!level.isClientSide) {
-            ItemStack removed = items.remove(items.size() - 1);
-            player.setItemInHand(hand, withItems(plate, items));
+            player.setItemInHand(hand, updated);
             if (!player.getInventory().add(removed)) player.drop(removed, false);
         }
         player.playSound(SoundEvents.ITEM_PICKUP, 0.2F, 1.0F);
-        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
+        return InteractionResultHolder.sidedSuccess(updated, level.isClientSide());
     }
 
     @Override

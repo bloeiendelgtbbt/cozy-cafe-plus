@@ -33,7 +33,7 @@ public class HandoversScreen extends Screen implements io.github.chakyl.cozycafe
     /** The debtor whose button was clicked once: the second click within 3 seconds forgives. */
     private java.util.UUID armed;
     private int armedTicks;
-    private int lastCount = -1;
+    private List<java.util.UUID> lastIds = List.of();
     private Component feedback;
     private int feedbackTicks;
     private int scroll;
@@ -58,9 +58,8 @@ public class HandoversScreen extends Screen implements io.github.chakyl.cozycafe
     private void rebuildButtons() {
         this.forgiveButtons.forEach(this::removeWidget);
         this.forgiveButtons.clear();
-        List<java.util.UUID> ids = new ArrayList<>();
-        for (CafeHandovers.Summary summary : this.debts()) ids.add(summary.holder());
-        this.lastCount = ids.size();
+        List<java.util.UUID> ids = this.holderIds();
+        this.lastIds = List.copyOf(ids);
         this.scroll = Mth.clamp(this.scroll, 0, Math.max(0, ids.size() - VISIBLE_ROWS));
         for (int i = 0; i < VISIBLE_ROWS && i + this.scroll < ids.size(); i++) {
             java.util.UUID id = ids.get(i + this.scroll);
@@ -97,6 +96,12 @@ public class HandoversScreen extends Screen implements io.github.chakyl.cozycafe
         this.feedbackTicks = 100;
     }
 
+    private List<java.util.UUID> holderIds() {
+        List<java.util.UUID> ids = new ArrayList<>();
+        for (CafeHandovers.Summary summary : this.debts()) ids.add(summary.holder());
+        return ids;
+    }
+
     private List<CafeHandovers.Summary> debts() {
         return new ArrayList<>(this.cafe.getHandovers());
     }
@@ -109,7 +114,7 @@ public class HandoversScreen extends Screen implements io.github.chakyl.cozycafe
     public void tick() {
         if (this.cafe.isRemoved() || this.minecraft.player == null
                 || this.minecraft.player.distanceToSqr(this.cafe.getBlockPos().getCenter()) > 100) {
-            this.onClose();
+            this.minecraft.setScreen(null);
             return;
         }
         if (this.armedTicks > 0 && --this.armedTicks == 0) {
@@ -117,7 +122,7 @@ public class HandoversScreen extends Screen implements io.github.chakyl.cozycafe
             this.rebuildButtons();
         }
         if (this.feedbackTicks > 0 && --this.feedbackTicks == 0) this.feedback = null;
-        if (this.debts().size() != this.lastCount) this.rebuildButtons();
+        if (!this.holderIds().equals(this.lastIds)) this.rebuildButtons();
     }
 
     @Override

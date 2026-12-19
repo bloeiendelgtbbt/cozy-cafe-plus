@@ -46,7 +46,7 @@ public class ClientBoundOrderStatusPacket implements EvilPacketsIHateThem.Client
     }
 
     private static List<CafeMenuEntry> readLines(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
+        int size = Math.max(0, Math.min(buffer.readVarInt(), 512));
         List<CafeMenuEntry> lines = new ArrayList<>();
         for (int i = 0; i < size; i++) lines.add(new CafeMenuEntry(buffer.readItem(), buffer.readVarInt()));
         return lines;

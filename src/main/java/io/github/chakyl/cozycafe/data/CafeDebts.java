@@ -44,7 +44,8 @@ public class CafeDebts {
         if (!name.isEmpty()) debt.name = name;
         for (ItemStack amount : debt.amounts) {
             if (ItemStack.isSameItemSameTags(amount, currency)) {
-                amount.setCount(amount.getCount() + count);
+                long total = (long) amount.getCount() + count;
+                amount.setCount((int) Math.min(Integer.MAX_VALUE, total));
                 return;
             }
         }
@@ -64,6 +65,7 @@ public class CafeDebts {
 
     /** Takes {@code count} of {@code currency} off the player's debt. */
     public void pay(UUID player, ItemStack currency, int count) {
+        if (count <= 0 || currency.isEmpty()) return;
         Debt debt = this.debts.get(player);
         if (debt == null) return;
         debt.amounts.removeIf(amount -> {

@@ -64,6 +64,7 @@ public class CafeManagerScreen extends AbstractContainerScreen<CafeManagerMenu> 
     private long lastActionTime;
 
     private void action(io.github.chakyl.cozycafe.network.ServerBoundCafeActionPacket.Action action) {
+        if (this.menu.blockEntity == null) return;
         // A double click would open and at once close the cafe again: ignore the same button within 300 ms.
         long now = net.minecraft.Util.getMillis();
         if (action == this.lastAction && now - this.lastActionTime < 300) return;
@@ -119,6 +120,7 @@ public class CafeManagerScreen extends AbstractContainerScreen<CafeManagerMenu> 
         };
         this.addRenderableWidget(toggleOpenButton);
 
+        this.isNameEditing = false;
         this.nameField = new EditBox(this.font, leftPos + 40, topPos + 18, 96, 16, Component.empty());
         this.nameField.setMaxLength(32);
         this.nameField.setEditable(false);
@@ -126,12 +128,15 @@ public class CafeManagerScreen extends AbstractContainerScreen<CafeManagerMenu> 
         this.addRenderableWidget(this.nameField);
 
         ImageButton toggleEditButton = new ImageButton(leftPos + 146, topPos + 36, 15, 15, 176, 80, 16, GUI_LOCATION, 256, 256, (button) -> {
+            if (this.menu.blockEntity == null) return;
             this.isNameEditing = !this.isNameEditing;
             this.nameField.setEditable(this.isNameEditing);
             this.nameField.setVisible(this.isNameEditing);
 
             if (!this.isNameEditing) {
                 EvilPacketsIHateThem.sendToServer(new ServerBoundRenameCafePacket(this.menu.blockEntity.getBlockPos(), this.nameField.getValue()));
+                this.nameField.setFocused(false);
+                this.setFocused(null);
             } else {
                 this.nameField.setValue(this.menu.getCafeName());
                 // The screen must focus the field too: typed characters go to the screen's focused widget.
@@ -180,12 +185,15 @@ public class CafeManagerScreen extends AbstractContainerScreen<CafeManagerMenu> 
     @Override
     public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers) {
         if (this.nameField.isFocused()) {
-            if (pKeyCode == 256 || pKeyCode == 257) {
+            if (pKeyCode == 256 || pKeyCode == 257 || pKeyCode == 335) {
                 this.isNameEditing = false;
                 this.nameField.setEditable(false);
                 this.nameField.setVisible(false);
                 this.nameField.setFocused(false);
-                EvilPacketsIHateThem.sendToServer(new ServerBoundRenameCafePacket(this.menu.blockEntity.getBlockPos(), this.nameField.getValue()));
+                this.setFocused(null);
+                if (pKeyCode != 256 && this.menu.blockEntity != null) {
+                    EvilPacketsIHateThem.sendToServer(new ServerBoundRenameCafePacket(this.menu.blockEntity.getBlockPos(), this.nameField.getValue()));
+                }
                 return true;
             }
 
@@ -220,6 +228,7 @@ public class CafeManagerScreen extends AbstractContainerScreen<CafeManagerMenu> 
 
     @Override
     protected void renderBg(GuiGraphics gfx, float pPartialTick, int pMouseX, int pMouseY) {
+        if (this.menu.blockEntity == null) return;
         int left = this.leftPos;
         int top = this.topPos;
         gfx.blit(GUI_LOCATION, left, top, 0, 0.0F, 0.0F, this.imageWidth, this.imageHeight, TEXTURE_WIDTH, TEXTURE_HEIGHT);
@@ -294,13 +303,13 @@ public class CafeManagerScreen extends AbstractContainerScreen<CafeManagerMenu> 
         super.render(pGuiGraphics, pMouseX, pMouseY, pPartialTick);
         this.renderTooltip(pGuiGraphics, pMouseX, pMouseY);
         if (this.errorMessage != null) this.renderErrorToast(pGuiGraphics, pPartialTick);
-        if (this.hoveredEntry != null) {
+        if (this.hoveredEntry != null && this.menu.blockEntity != null) {
             List<Component> tooltipList = new ArrayList<>(getTooltipFromItem(Minecraft.getInstance(), this.hoveredEntry.item()));
             ItemStack currency = this.menu.blockEntity.getCurrency();
             tooltipList.add(Component.translatable("gui.cozyrestaurant.cafe_manager.price", this.hoveredEntry.price(),
                     currency.isEmpty() ? Component.literal("?") : currency.getHoverName()).withStyle(ChatFormatting.GOLD));
             pGuiGraphics.renderComponentTooltip(this.font, tooltipList, pMouseX, pMouseY);
-        } else if (this.starsHovered) {
+        } else if (this.starsHovered && this.menu.blockEntity != null) {
             pGuiGraphics.renderComponentTooltip(this.font, List.of(
                     Component.translatable("gui.cozyrestaurant.cafe_manager.rating", String.format(java.util.Locale.ROOT, "%.1f", this.menu.blockEntity.getAverageRating())).withStyle(ChatFormatting.GOLD),
                     Component.translatable("gui.cozyrestaurant.cafe_manager.rating_count", this.menu.blockEntity.getRatingCount()).withStyle(ChatFormatting.GRAY)), pMouseX, pMouseY);

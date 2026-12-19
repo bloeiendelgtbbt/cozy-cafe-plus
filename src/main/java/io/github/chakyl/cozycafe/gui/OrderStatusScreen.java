@@ -47,6 +47,7 @@ public class OrderStatusScreen extends Screen {
 
     @Override
     protected void init() {
+        this.confirmCancel = false;
         this.panelHeight = 92 + (this.rows(this.status.served) + this.rows(this.status.pending)) * ROW_HEIGHT + 32;
         this.left = (this.width - PANEL_WIDTH) / 2;
         this.top = (this.height - this.panelHeight) / 2;

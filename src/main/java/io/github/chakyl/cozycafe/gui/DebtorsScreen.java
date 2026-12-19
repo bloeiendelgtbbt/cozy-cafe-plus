@@ -33,7 +33,7 @@ public class DebtorsScreen extends Screen implements io.github.chakyl.cozycafe.c
     /** The debtor whose button was clicked once: the second click within 3 seconds forgives. */
     private java.util.UUID armed;
     private int armedTicks;
-    private int lastCount = -1;
+    private List<java.util.UUID> lastIds = List.of();
     private Component feedback;
     private int feedbackTicks;
     private int scroll;
@@ -59,7 +59,7 @@ public class DebtorsScreen extends Screen implements io.github.chakyl.cozycafe.c
         this.forgiveButtons.forEach(this::removeWidget);
         this.forgiveButtons.clear();
         List<java.util.UUID> ids = new ArrayList<>(this.cafe.getDebts().all().keySet());
-        this.lastCount = ids.size();
+        this.lastIds = List.copyOf(ids);
         this.scroll = Mth.clamp(this.scroll, 0, Math.max(0, ids.size() - VISIBLE_ROWS));
         for (int i = 0; i < VISIBLE_ROWS && i + this.scroll < ids.size(); i++) {
             java.util.UUID id = ids.get(i + this.scroll);
@@ -108,7 +108,7 @@ public class DebtorsScreen extends Screen implements io.github.chakyl.cozycafe.c
     public void tick() {
         if (this.cafe.isRemoved() || this.minecraft.player == null
                 || this.minecraft.player.distanceToSqr(this.cafe.getBlockPos().getCenter()) > 100) {
-            this.onClose();
+            this.minecraft.setScreen(null);
             return;
         }
         if (this.armedTicks > 0 && --this.armedTicks == 0) {
@@ -116,7 +116,7 @@ public class DebtorsScreen extends Screen implements io.github.chakyl.cozycafe.c
             this.rebuildButtons();
         }
         if (this.feedbackTicks > 0 && --this.feedbackTicks == 0) this.feedback = null;
-        if (this.debts().size() != this.lastCount) this.rebuildButtons();
+        if (!new ArrayList<>(this.cafe.getDebts().all().keySet()).equals(this.lastIds)) this.rebuildButtons();
     }
 
     @Override

@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class CafeManagerMenu extends AbstractContainerMenu {
+    @org.jetbrains.annotations.Nullable
     public final CafeManagerBlockEntity blockEntity;
     private final Level level;
 
@@ -21,10 +22,10 @@ public class CafeManagerMenu extends AbstractContainerMenu {
         this(pContainerId, pPlayerInventory, pPlayerInventory.player.level().getBlockEntity(buf.readBlockPos()));
     }
 
-    public CafeManagerMenu(int pContainerId, Inventory pPlayerInventory, BlockEntity entity) {
+    public CafeManagerMenu(int pContainerId, Inventory pPlayerInventory, @org.jetbrains.annotations.Nullable BlockEntity entity) {
         super(CozyRegistry.MenuRegistry.CAFE_MANAGER.get(), pContainerId);
         this.level = pPlayerInventory.player.level();
-        this.blockEntity = (CafeManagerBlockEntity) entity;
+        this.blockEntity = entity instanceof CafeManagerBlockEntity cafe ? cafe : null;
     }
 
     public static void open(ServerPlayer player, CafeManagerBlockEntity cafe) {
@@ -32,16 +33,17 @@ public class CafeManagerMenu extends AbstractContainerMenu {
     }
 
     public boolean getIsCafeOpen() {
-        return this.blockEntity.isOpen();
+        return this.blockEntity != null && this.blockEntity.isOpen();
     }
 
     public String getCafeName() {
-        return this.blockEntity.getCafeName();
+        return this.blockEntity != null ? this.blockEntity.getCafeName() : "";
     }
 
     @Override
     public boolean stillValid(Player pPlayer) {
-        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()), pPlayer, CozyRegistry.BlockRegistry.CAFE_MANAGER.get());
+        return this.blockEntity != null && !this.blockEntity.isRemoved()
+                && stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()), pPlayer, CozyRegistry.BlockRegistry.CAFE_MANAGER.get());
     }
 
     @Override

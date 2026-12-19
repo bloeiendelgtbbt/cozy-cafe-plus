@@ -60,7 +60,7 @@ public class CafeBill {
         bill.guest = guest;
         bill.guestName = guestName;
         bill.currency = debt.copyWithCount(1);
-        bill.sum = debt.getCount();
+        bill.sum = Math.min(debt.getCount(), SLOTS * bill.currency.getMaxStackSize());
         bill.debt = true;
         return bill;
     }
@@ -229,7 +229,7 @@ public class CafeBill {
         for (Tag line : tag.getList("lines", Tag.TAG_COMPOUND)) bill.lines.add(CafeMenuEntry.load((CompoundTag) line));
         bill.currency = ItemStack.of(tag.getCompound("currency"));
         bill.sum = tag.getInt("sum");
-        bill.rating = tag.getInt("rating");
+        bill.rating = Math.max(0, Math.min(5, tag.getInt("rating")));
         bill.debt = tag.getBoolean("debt");
         bill.closed = tag.getBoolean("closed");
         bill.counted = tag.getBoolean("counted");

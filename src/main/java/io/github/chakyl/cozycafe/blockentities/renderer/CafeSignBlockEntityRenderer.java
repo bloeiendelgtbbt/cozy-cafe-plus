@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.chakyl.cozycafe.blockentities.CafeSignBlockEntity;
 import io.github.chakyl.cozycafe.blocks.CafeSignBlock;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 
 /** "OPEN" or "CLOSED" painted on the sign's board: dark, calm colours that read well on the light wood. */
+@Environment(EnvType.CLIENT)
 public class CafeSignBlockEntityRenderer implements BlockEntityRenderer<CafeSignBlockEntity> {
     private static final int OPEN_COLOR = 0xFF2F5A1F;
     private static final int CLOSED_COLOR = 0xFF7A2E16;

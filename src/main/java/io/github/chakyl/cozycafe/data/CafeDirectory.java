@@ -53,9 +53,15 @@ public class CafeDirectory extends SavedData {
             return tag;
         }
 
+        @org.jetbrains.annotations.Nullable
         static Entry load(CompoundTag tag) {
-            return new Entry(tag.getUUID("id"), new ResourceLocation(tag.getString("dimension")), NbtUtils.readBlockPos(tag.getCompound("pos")),
-                    tag.getString("name"), tag.getInt("stars"), tag.getBoolean("open"));
+            if (!tag.hasUUID("id")) return null;
+            ResourceLocation dim = ResourceLocation.tryParse(tag.getString("dimension"));
+            if (dim == null) dim = net.minecraft.world.level.Level.OVERWORLD.location();
+            int rawStars = tag.getInt("stars");
+            int stars = rawStars < 0 ? -1 : Math.min(5, rawStars);
+            return new Entry(tag.getUUID("id"), dim, NbtUtils.readBlockPos(tag.getCompound("pos")),
+                    tag.getString("name"), stars, tag.getBoolean("open"));
         }
     }
 
@@ -110,14 +116,14 @@ public class CafeDirectory extends SavedData {
         CafeDirectory directory = new CafeDirectory();
         for (Tag tag : nbt.getList("cafes", Tag.TAG_COMPOUND)) {
             Entry entry = Entry.load((CompoundTag) tag);
-            directory.cafes.put(entry.id(), entry);
+            if (entry != null) directory.cafes.put(entry.id(), entry);
         }
         return directory;
     }
 
     /** For tests and the packet. */
     public static List<Entry> readList(FriendlyByteBuf buf) {
-        int size = buf.readVarInt();
+        int size = Math.max(0, Math.min(buf.readVarInt(), 4096));
         List<Entry> entries = new ArrayList<>(size);
         for (int i = 0; i < size; i++) entries.add(Entry.read(buf));
         return entries;

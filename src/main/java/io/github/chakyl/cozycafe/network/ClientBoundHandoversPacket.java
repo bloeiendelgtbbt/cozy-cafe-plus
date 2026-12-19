@@ -17,7 +17,7 @@ public class ClientBoundHandoversPacket implements EvilPacketsIHateThem.ClientHa
     }
 
     public ClientBoundHandoversPacket(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
+        int size = Math.max(0, Math.min(buffer.readVarInt(), 4096));
         List<CafeHandovers.Summary> list = new ArrayList<>(size);
         for (int i = 0; i < size; i++) list.add(CafeHandovers.Summary.read(buffer));
         this.bills = list;

@@ -52,7 +52,11 @@ public class CafeSettingsScreen extends AbstractContainerScreen<CafeSettingsMenu
     protected void init() {
         super.init();
         this.addRenderableWidget(Button.builder(Component.translatable("gui.cozyrestaurant.back"),
-                        button -> EvilPacketsIHateThem.sendToServer(new ServerBoundCafeActionPacket(this.cafe().getBlockPos(), Action.OPEN_MANAGER)))
+                        button -> {
+                            if (this.cafe() != null) {
+                                EvilPacketsIHateThem.sendToServer(new ServerBoundCafeActionPacket(this.cafe().getBlockPos(), Action.OPEN_MANAGER));
+                            }
+                        })
                 .bounds(this.leftPos + this.imageWidth + 2, this.topPos + 6, 76, 20).build());
     }
 
@@ -74,6 +78,7 @@ public class CafeSettingsScreen extends AbstractContainerScreen<CafeSettingsMenu
 
     @Override
     protected void renderBg(GuiGraphics gfx, float partialTick, int mouseX, int mouseY) {
+        if (this.cafe() == null) return;
         int left = this.leftPos;
         int top = this.topPos;
         gfx.blit(GUI_LOCATION, left, top, 0, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
@@ -121,7 +126,7 @@ public class CafeSettingsScreen extends AbstractContainerScreen<CafeSettingsMenu
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && this.overGuestsRow(mouseX, mouseY)) {
+        if (button == 0 && this.cafe() != null && this.overGuestsRow(mouseX, mouseY)) {
             EvilPacketsIHateThem.sendToServer(new ServerBoundCafeActionPacket(this.cafe().getBlockPos(), Action.SET_NPC_CUSTOMERS, this.cafe().hasNpcCustomers() ? 0 : 1, 0));
             if (this.minecraft != null && this.minecraft.player != null) {
                 this.minecraft.player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.4F, 1.0F);

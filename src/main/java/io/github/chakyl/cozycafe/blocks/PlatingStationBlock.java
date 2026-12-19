@@ -43,6 +43,17 @@ public class PlatingStationBlock extends Block implements EntityBlock {
     }
 
     @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof PlatingStationBlockEntity station) {
+            net.minecraft.world.item.ItemStack plate = station.takePlateItemForDrop();
+            if (!plate.isEmpty()) {
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, plate);
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    @Override
     public InteractionResult use(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, InteractionHand pHand, BlockHitResult pHit) {
         if (pLevel.getBlockEntity(pPos) instanceof PlatingStationBlockEntity platingStationBlockEntity) {
             InteractionResult interactionResult = platingStationBlockEntity.handlePlating(pLevel, pPlayer, pHand);

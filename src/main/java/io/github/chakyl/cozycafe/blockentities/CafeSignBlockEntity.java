@@ -28,8 +28,9 @@ public class CafeSignBlockEntity extends BlockEntity {
         return linkedManager;
     }
 
-    public void setLinkedManager(BlockPos linkedManager) {
+    public void setLinkedManager(@Nullable BlockPos linkedManager) {
         this.linkedManager = linkedManager;
+        this.setChanged();
     }
 
     public boolean isInCafe() {
@@ -40,11 +41,14 @@ public class CafeSignBlockEntity extends BlockEntity {
     public void serverTick(ServerLevel level) {
         if ((level.getGameTime() + this.worldPosition.asLong()) % 20 != 0) return;
         CafeManagerBlockEntity cafe = null;
-        if (this.linkedManager != null && level.isLoaded(this.linkedManager)
-                && level.getBlockEntity(this.linkedManager) instanceof CafeManagerBlockEntity linked) {
-            cafe = linked;
+        if (this.linkedManager != null) {
+            if (!level.isLoaded(this.linkedManager)) return;
+            if (level.getBlockEntity(this.linkedManager) instanceof CafeManagerBlockEntity linked) {
+                cafe = linked;
+            }
+        } else {
+            cafe = CafeLookup.cafeAt(level, this.worldPosition);
         }
-        if (cafe == null) cafe = CafeLookup.cafeAt(level, this.worldPosition);
         boolean nowInCafe = cafe != null;
         boolean open = nowInCafe && cafe.isOpen();
         BlockState state = this.getBlockState();
@@ -59,8 +63,10 @@ public class CafeSignBlockEntity extends BlockEntity {
     }
 
     public void setOpen(boolean open) {
+        if (this.level == null) return;
         BlockState currentState = this.level.getBlockState(this.getBlockPos());
         if (currentState.hasProperty(OPEN)) {
+            this.inCafe = true;
             this.level.setBlock(this.getBlockPos(), currentState.setValue(OPEN, open), 3);
             this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 3);
             this.setChanged();
@@ -79,9 +85,7 @@ public class CafeSignBlockEntity extends BlockEntity {
     @Override
     public void load(CompoundTag nbt) {
         super.load(nbt);
-        if (nbt.contains("linkedManager")) {
-            this.linkedManager = NbtUtils.readBlockPos(nbt.getCompound("linkedManager"));
-        }
+        this.linkedManager = nbt.contains("linkedManager") ? NbtUtils.readBlockPos(nbt.getCompound("linkedManager")) : null;
         this.inCafe = nbt.getBoolean("inCafe");
     }
 

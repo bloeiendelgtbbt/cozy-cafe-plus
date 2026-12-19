@@ -34,7 +34,8 @@ public class BillItem extends Item {
         CompoundTag tag = new CompoundTag();
         tag.put("manager", NbtUtils.writeBlockPos(managerPos));
         tag.putString("dimension", level.dimension().location().toString());
-        tag.put("earnings", earnings.save(new CompoundTag()));
+        tag.put("earnings", earnings.copyWithCount(1).save(new CompoundTag()));
+        tag.putInt("earningsAmount", earnings.getCount());
         tag.putInt("rating", rating);
         tag.putString("guest", guestName);
         stack.getOrCreateTag().put(TAG, tag);
@@ -70,7 +71,12 @@ public class BillItem extends Item {
 
     public static ItemStack earnings(ItemStack stack) {
         CompoundTag tag = data(stack);
-        return tag == null ? ItemStack.EMPTY : ItemStack.of(tag.getCompound("earnings"));
+        if (tag == null) return ItemStack.EMPTY;
+        ItemStack earnings = ItemStack.of(tag.getCompound("earnings"));
+        if (earnings.isEmpty()) return ItemStack.EMPTY;
+        return tag.contains("earningsAmount", net.minecraft.nbt.Tag.TAG_INT)
+                ? earnings.copyWithCount(tag.getInt("earningsAmount"))
+                : earnings;
     }
 
     /** The bill's id in the list of bills still to be handed in; null for bills from before that list existed. */
@@ -113,7 +119,7 @@ public class BillItem extends Item {
         }
         ItemStack earnings = earnings(stack);
         tooltip.add(Component.translatable("tooltip.cozyrestaurant.bill.earnings", earnings.getCount(), earnings.getHoverName()).withStyle(ChatFormatting.GOLD));
-        int rating = tag.getInt("rating");
+        int rating = Math.max(0, Math.min(5, tag.getInt("rating")));
         if (rating > 0) {
             tooltip.add(Component.literal("★".repeat(rating) + "☆".repeat(5 - rating)).withStyle(ChatFormatting.YELLOW));
         }

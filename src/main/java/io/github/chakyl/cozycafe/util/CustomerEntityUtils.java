@@ -21,6 +21,10 @@ public class CustomerEntityUtils {
                         GameProfile filledProfile = server.getSessionService().fillProfileProperties(profile.get(), true);
                         server.execute(() -> {
                             customer.getEntityData().set(CustomerEntity.SKIN_PROFILE, NbtUtils.writeGameProfile(new CompoundTag(), filledProfile));
+                            if (target == CustomerTarget.MENU && serverLevel.isLoaded(targetPos)
+                                    && serverLevel.getBlockEntity(targetPos) instanceof io.github.chakyl.cozycafe.blockentities.CafeMenuBlockEntity table) {
+                                table.setCustomerProfileIfSameSkin(skinUsername, filledProfile);
+                            }
                             finalizeSpawn(pos, serverLevel, targetPos, customer, target);
                         });
                     });
@@ -34,6 +38,14 @@ public class CustomerEntityUtils {
     }
 
     private static void finalizeSpawn(BlockPos pos, ServerLevel serverLevel, BlockPos targetPos, CustomerEntity customer, CustomerTarget target) {
+        if (serverLevel.getServer().isStopped() || !serverLevel.isLoaded(pos)) return;
+        if (target == CustomerTarget.MENU) {
+            if (!serverLevel.isLoaded(targetPos)
+                    || !(serverLevel.getBlockEntity(targetPos) instanceof io.github.chakyl.cozycafe.blockentities.CafeMenuBlockEntity table)
+                    || table.getPhase() != io.github.chakyl.cozycafe.blockentities.CafeMenuBlockEntity.Phase.TRAVEL) {
+                return;
+            }
+        }
         customer.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, serverLevel.random.nextFloat() * 360.0F, 0.0F);
 
         if (target == CustomerTarget.MENU) {

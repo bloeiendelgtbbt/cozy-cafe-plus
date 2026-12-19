@@ -65,7 +65,7 @@ public class MenuSelectorScreen extends AbstractContainerScreen<MenuSelectorMenu
     }
 
     private List<CafeMenuEntry> entries() {
-        return this.cafe().getMenu();
+        return this.cafe() == null ? List.of() : this.cafe().getMenu();
     }
 
     @Override
@@ -91,11 +91,22 @@ public class MenuSelectorScreen extends AbstractContainerScreen<MenuSelectorMenu
         this.priceField.setMaxLength(3);
         this.priceField.setFilter(s -> s.isEmpty() || s.chars().allMatch(Character::isDigit));
         this.priceField.setResponder(this::onPriceTyped);
-        this.priceField.setVisible(false);
+        boolean valid = this.selected >= 0 && this.selected < this.entries().size();
+        this.priceField.setVisible(valid);
+        if (valid && this.cafe() != null) {
+            this.updatingField = true;
+            this.priceField.setValue(String.valueOf(this.entries().get(this.selected).price()));
+            this.updatingField = false;
+            this.priceField.setTooltip(Tooltip.create(Component.translatable("gui.cozyrestaurant.menu_selector.max_price", this.cafe().getMaxPrice())));
+        }
         this.addRenderableWidget(this.priceField);
 
         this.addRenderableWidget(Button.builder(Component.translatable("gui.cozyrestaurant.back"),
-                        button -> EvilPacketsIHateThem.sendToServer(new ServerBoundCafeActionPacket(this.cafe().getBlockPos(), Action.OPEN_MANAGER)))
+                        button -> {
+                            if (this.cafe() != null) {
+                                EvilPacketsIHateThem.sendToServer(new ServerBoundCafeActionPacket(this.cafe().getBlockPos(), Action.OPEN_MANAGER));
+                            }
+                        })
                 .bounds(this.leftPos + this.imageWidth + 2, this.topPos + 6, 76, 20).build());
     }
 
@@ -147,7 +158,16 @@ public class MenuSelectorScreen extends AbstractContainerScreen<MenuSelectorMenu
             this.select(size - 1);
         }
         this.knownSize = size;
-        if (this.selected >= this.entries().size()) this.select(-1);
+        if (this.selected >= size) {
+            this.select(-1);
+        } else if (this.selected >= 0 && !this.priceField.isFocused()) {
+            String expected = String.valueOf(this.entries().get(this.selected).price());
+            if (!expected.equals(this.priceField.getValue())) {
+                this.updatingField = true;
+                this.priceField.setValue(expected);
+                this.updatingField = false;
+            }
+        }
     }
 
     /** Menu size seen on the previous tick; growth means a new position arrived. */
@@ -159,6 +179,7 @@ public class MenuSelectorScreen extends AbstractContainerScreen<MenuSelectorMenu
 
     @Override
     protected void renderBg(GuiGraphics gfx, float partialTick, int mouseX, int mouseY) {
+        if (this.cafe() == null) return;
         int left = this.leftPos;
         int top = this.topPos;
         List<CafeMenuEntry> entries = this.entries();
@@ -259,8 +280,14 @@ public class MenuSelectorScreen extends AbstractContainerScreen<MenuSelectorMenu
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         int size = this.entries().size();
-        if (size > ROWS) this.scrollOff = Mth.clamp((int) (this.scrollOff - delta), 0, size - ROWS);
+        if (size > ROWS) this.scrollOff = Mth.clamp(this.scrollOff - (int) Math.signum(delta), 0, size - ROWS);
         return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        this.isDragging = false;
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
@@ -290,6 +317,10 @@ public class MenuSelectorScreen extends AbstractContainerScreen<MenuSelectorMenu
                 this.select(index);
                 return true;
             }
+        }
+        if (this.priceField.isFocused() && !this.priceField.isMouseOver(mouseX, mouseY)) {
+            this.priceField.setFocused(false);
+            if (this.getFocused() == this.priceField) this.setFocused(null);
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }

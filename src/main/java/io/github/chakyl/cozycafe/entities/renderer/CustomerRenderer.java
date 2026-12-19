@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.chakyl.cozycafe.entities.CustomerEntity;
 import io.github.chakyl.cozycafe.util.CustomerSkinInfo;
 import io.github.chakyl.cozycafe.util.CustomerSkinUtils;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -12,6 +14,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
+@Environment(EnvType.CLIENT)
 public class CustomerRenderer extends MobRenderer<CustomerEntity, PlayerModel<CustomerEntity>> {
 
     private final PlayerModel<CustomerEntity> slimModel;

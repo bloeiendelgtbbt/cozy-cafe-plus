@@ -10,6 +10,8 @@ import io.github.chakyl.cozycafe.blocks.CafeMenuBlock;
 import io.github.chakyl.cozycafe.util.CustomerSkinInfo;
 import io.github.chakyl.cozycafe.util.CustomerSkinUtils;
 import io.github.chakyl.cozycafe.util.GeneralUtils;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -35,6 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 
+@Environment(EnvType.CLIENT)
 public class CafeMenuBlockEntityRenderer implements BlockEntityRenderer<CafeMenuBlockEntity> {
     private final ItemRenderer itemRenderer;
 
@@ -50,6 +53,7 @@ public class CafeMenuBlockEntityRenderer implements BlockEntityRenderer<CafeMenu
 
     @Override
     public void render(CafeMenuBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        if (blockEntity.getLevel() == null) return;
         float ticks = blockEntity.getLevel().getGameTime() + partialTick;
         List<ItemStack> order = blockEntity.getOrder();
         if (!order.isEmpty()) {
@@ -152,6 +156,7 @@ public class CafeMenuBlockEntityRenderer implements BlockEntityRenderer<CafeMenu
             playerModel.leftArm.xRot = -0.5f + sway;
             playerModel.leftArm.zRot = -0.05f - (sway * 0.2f);
 
+            playerModel.hat.copyFrom(playerModel.head);
             playerModel.jacket.copyFrom(playerModel.body);
             playerModel.rightPants.copyFrom(playerModel.rightLeg);
             playerModel.leftPants.copyFrom(playerModel.leftLeg);
@@ -190,8 +195,8 @@ public class CafeMenuBlockEntityRenderer implements BlockEntityRenderer<CafeMenu
     @Override
     public boolean shouldRenderOffScreen(CafeMenuBlockEntity blockEntity) {
         // The order of a player guest is drawn above their head, outside the table's own box.
-        // Food and the order hang over the table's own block too.
-        return blockEntity.getGuestPlayer() != null || !blockEntity.getEating().isEmpty() || !blockEntity.getOrder().isEmpty();
+        // Food and the order hang over the table's own block too, and an NPC sits in the block next to the table.
+        return blockEntity.getHasCustomer() || blockEntity.getGuestPlayer() != null || !blockEntity.getEating().isEmpty() || !blockEntity.getOrder().isEmpty();
     }
 
     /** Time the customer still waits, above the ordered items; red in the last quarter. */

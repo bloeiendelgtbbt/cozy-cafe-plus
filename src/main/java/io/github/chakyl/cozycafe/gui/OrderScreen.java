@@ -89,8 +89,12 @@ public class OrderScreen extends Screen {
         return this.chosen.stream().mapToInt(i -> this.menu.get(i).price()).sum();
     }
 
+    private int maxBillTotal() {
+        return CafeManagerBlockEntity.BILL_SLOTS * (this.currency.isEmpty() ? 64 : this.currency.getMaxStackSize());
+    }
+
     private void submit() {
-        if (this.chosen.isEmpty() || !this.minutesValid()) return;
+        if (this.chosen.isEmpty() || !this.minutesValid() || this.total() > this.maxBillTotal()) return;
         List<ItemStack> items = new ArrayList<>();
         for (int index : this.chosen) items.add(this.menu.get(index).item());
         EvilPacketsIHateThem.sendToServer(new ServerBoundPlaceOrderPacket(this.tablePos, items, this.minutes()));
@@ -100,7 +104,7 @@ public class OrderScreen extends Screen {
     @Override
     public void tick() {
         this.minutesField.tick();
-        this.orderButton.active = !this.chosen.isEmpty() && this.minutesValid();
+        this.orderButton.active = !this.chosen.isEmpty() && this.minutesValid() && this.total() <= this.maxBillTotal();
         if (this.warningTicks > 0 && --this.warningTicks == 0) this.warning = null;
     }
 
@@ -110,11 +114,13 @@ public class OrderScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        for (int row = 0; row < VISIBLE_ROWS && row + this.scroll < this.menu.size(); row++) {
-            int y = this.rowY(row);
-            if (mouseX >= left + 10 && mouseX < left + PANEL_WIDTH - 10 && mouseY >= y && mouseY < y + ROW_HEIGHT - 1) {
-                this.toggle(row + this.scroll);
-                return true;
+        if (button == 0) {
+            for (int row = 0; row < VISIBLE_ROWS && row + this.scroll < this.menu.size(); row++) {
+                int y = this.rowY(row);
+                if (mouseX >= left + 10 && mouseX < left + PANEL_WIDTH - 10 && mouseY >= y && mouseY < y + ROW_HEIGHT - 1) {
+                    this.toggle(row + this.scroll);
+                    return true;
+                }
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -192,6 +198,10 @@ public class OrderScreen extends Screen {
         gfx.drawString(this.font, minutesLabel, left + 12, top + PANEL_HEIGHT - 52, this.minutesValid() ? 0xFFFFFF : 0xFF5555);
         if (!this.minutesValid()) {
             gfx.drawString(this.font, Component.translatable("gui.cozyrestaurant.order.minutes_range", CafeMenuBlockEntity.MAX_ORDER_MINUTES).withStyle(ChatFormatting.RED),
+                    left + 12, top + PANEL_HEIGHT - 42, 0xFF5555);
+        } else if (this.total() > this.maxBillTotal()) {
+            gfx.drawString(this.font, this.font.plainSubstrByWidth(
+                    Component.translatable("message.cozyrestaurant.order.too_expensive", this.maxBillTotal()).getString(), PANEL_WIDTH - 24),
                     left + 12, top + PANEL_HEIGHT - 42, 0xFF5555);
         } else if (this.warning != null) {
             gfx.drawString(this.font, this.warning, left + 12, top + PANEL_HEIGHT - 42, 0xFF5555);

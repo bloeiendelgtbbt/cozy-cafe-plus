@@ -55,6 +55,7 @@ public class RevenueScreen extends Screen implements FeedbackScreen {
                             b.active = false;
                         })
                 .bounds(left + 10, top + PANEL_HEIGHT - 28, 110, 20).build());
+        this.withdrawButton.active = this.withdrawCooldown == 0 && !this.cafe.getRevenue().isEmpty();
         this.addRenderableWidget(Button.builder(Component.translatable("gui.cozyrestaurant.back"), b -> this.onClose())
                 .bounds(left + PANEL_WIDTH - 90, top + PANEL_HEIGHT - 28, 80, 20).build());
     }
@@ -69,7 +70,7 @@ public class RevenueScreen extends Screen implements FeedbackScreen {
     public void tick() {
         if (this.cafe.isRemoved() || this.minecraft.player == null
                 || this.minecraft.player.distanceToSqr(this.cafe.getBlockPos().getCenter()) > 100) {
-            this.onClose();
+            this.minecraft.setScreen(null);
             return;
         }
         if (this.withdrawCooldown > 0) this.withdrawCooldown--;

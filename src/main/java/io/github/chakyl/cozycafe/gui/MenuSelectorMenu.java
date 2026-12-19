@@ -23,7 +23,7 @@ public class MenuSelectorMenu extends GhostSlotMenu {
         this(pContainerId, pPlayerInventory, pPlayerInventory.player.level().getBlockEntity(buf.readBlockPos()));
     }
 
-    public MenuSelectorMenu(int pContainerId, Inventory pPlayerInventory, BlockEntity entity) {
+    public MenuSelectorMenu(int pContainerId, Inventory pPlayerInventory, @org.jetbrains.annotations.Nullable BlockEntity entity) {
         super(CozyRegistry.MenuRegistry.MENU_SELECTOR.get(), pContainerId, pPlayerInventory, entity);
         this.addDataSlot(this.lastResult);
     }
@@ -34,7 +34,7 @@ public class MenuSelectorMenu extends GhostSlotMenu {
 
     @Override
     protected void offer(ItemStack stack) {
-        if (this.blockEntity.isOpen() || !this.blockEntity.hasCurrency()) return;
+        if (this.blockEntity == null || this.blockEntity.isOpen() || !this.blockEntity.hasCurrency()) return;
         this.attempts = (this.attempts + 1) & 0xFFF;
         this.lastResult.set((this.attempts << 3) | (1 + this.blockEntity.addToMenu(stack).ordinal()));
         this.broadcastChanges();

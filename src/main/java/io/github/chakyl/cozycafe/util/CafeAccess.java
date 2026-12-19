@@ -65,7 +65,7 @@ public final class CafeAccess {
      * Tells the player why when access is denied.
      */
     public static boolean checkManage(ServerPlayer player, CafeManagerBlockEntity cafe) {
-        if (player.distanceToSqr(cafe.getBlockPos().getCenter()) > MAX_DISTANCE_SQR) {
+        if (player.level() != cafe.getLevel() || player.distanceToSqr(cafe.getBlockPos().getCenter()) > MAX_DISTANCE_SQR) {
             return false;
         }
         if (!canManage(player, cafe)) {

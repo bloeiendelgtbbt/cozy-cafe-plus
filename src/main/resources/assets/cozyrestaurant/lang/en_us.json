@@ -144,6 +144,7 @@
   "message.cozyrestaurant.order.sit_down": "Sit down next to the table to order",
   "message.cozyrestaurant.order.table_busy": "This table is taken",
   "message.cozyrestaurant.order.bad_size": "An order needs 1 to %s dishes",
+  "message.cozyrestaurant.order.too_expensive": "Order total can't exceed %s (what fits in the bill)",
   "message.cozyrestaurant.order.bad_time": "Waiting time: 1 to %s minutes",
   "message.cozyrestaurant.order.menu_changed": "The menu has changed, open it again",
   "message.cozyrestaurant.order.placed": "Order placed!",

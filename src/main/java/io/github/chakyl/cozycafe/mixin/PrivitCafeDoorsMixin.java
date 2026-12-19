@@ -1,6 +1,7 @@
 package io.github.chakyl.cozycafe.mixin;
 
 import dev.slarrties.privit.common.region.rule.Rule;
+import io.github.chakyl.cozycafe.blockentities.CafeManagerBlockEntity;
 import io.github.chakyl.cozycafe.util.CafeLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,9 +23,12 @@ public abstract class PrivitCafeDoorsMixin {
     @Inject(method = {
             "isAllowed(Ljava/util/UUID;Ldev/slarrties/privit/common/region/rule/Rule;Lnet/minecraft/core/BlockPos;Lnet/minecraft/server/level/ServerLevel;)Z",
             "isAllowed(Ljava/util/UUID;Ldev/slarrties/privit/common/region/rule/Rule;Lnet/minecraft/class_2338;Lnet/minecraft/class_3218;)Z"
-    }, at = @At("HEAD"), cancellable = true, require = 1, remap = false)
+    }, at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private static void cozyrestaurant$cafeDoorsAlwaysOpen(UUID player, Rule rule, BlockPos pos, ServerLevel level, CallbackInfoReturnable<Boolean> cir) {
         if (rule != Rule.INTERACT_WITH_DOORS && rule != Rule.INTERACT_WITH_FENCE_GATES) return;
-        if (level != null && pos != null && CafeLookup.cafeAt(level, pos) != null) cir.setReturnValue(true);
+        if (level != null && pos != null) {
+            CafeManagerBlockEntity cafe = CafeLookup.cafeAt(level, pos);
+            if (cafe != null && cafe.isOpen()) cir.setReturnValue(true);
+        }
     }
 }

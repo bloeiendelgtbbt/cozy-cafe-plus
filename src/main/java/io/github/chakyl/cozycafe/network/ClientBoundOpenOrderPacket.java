@@ -29,7 +29,7 @@ public class ClientBoundOpenOrderPacket implements EvilPacketsIHateThem.ClientHa
         this.tablePos = buffer.readBlockPos();
         this.cafeName = buffer.readUtf();
         this.currency = buffer.readItem();
-        int size = buffer.readVarInt();
+        int size = Math.max(0, Math.min(buffer.readVarInt(), 512));
         List<CafeMenuEntry> entries = new ArrayList<>();
         for (int i = 0; i < size; i++) entries.add(new CafeMenuEntry(buffer.readItem(), buffer.readVarInt()));
         this.menu = entries;

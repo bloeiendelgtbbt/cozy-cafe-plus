@@ -145,6 +145,13 @@ public class CafeMenuBlockEntity extends BlockEntity {
 
     public void tick(Level level, BlockPos pos, BlockState state) {
         if (level.isClientSide()) return;
+        if (level.getGameTime() % 20 == 0 && (this.phase == Phase.WAITING || this.hasCustomer)) {
+            CafeManagerBlockEntity cafe = this.getCafeManager(level);
+            if (cafe != null && !cafe.isOpen()) {
+                this.sendCustomerHome();
+                return;
+            }
+        }
         if (this.guestPlayer != null) {
             if (++this.guestCheckTimer >= 10) {
                 this.guestCheckTimer = 0;
@@ -155,7 +162,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
         switch (this.phase) {
             case TRAVEL -> {
                 if (++this.customerTravelTime >= MAX_TRAVEL_TIME) this.onCustomerArrived(null);
-                this.setChanged();
+                else if (level.getGameTime() % 20 == 0) this.setChanged();
             }
             case CHOOSING -> {
                 if (++this.orderTime >= CozyCafe.CONFIG.customerOrderTime.get()) {
@@ -170,7 +177,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
                     this.startDeadline(CozyCafe.CONFIG.customerWaitTime.get() + CozyCafe.CONFIG.customerWaitTimePerExtraItem.get() * (rolled.size() - 1));
                     this.phase = Phase.WAITING;
                     this.setChangedForRender();
-                } else {
+                } else if (level.getGameTime() % 20 == 0) {
                     this.setChanged();
                 }
             }
@@ -185,7 +192,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
                     this.eatTime = -1;
                     this.startDeadline(CozyCafe.CONFIG.customerBillWaitTime.get());
                     this.setChangedForRender();
-                } else {
+                } else if (level.getGameTime() % 20 == 0) {
                     this.setChanged();
                 }
             }
@@ -400,8 +407,9 @@ public class CafeMenuBlockEntity extends BlockEntity {
         if (!(this.level instanceof ServerLevel serverLevel)) return;
         this.cafeManager = managerPos;
         this.exitPos = spawn;
-        this.setCustomerSkinFromUsername(skin);
+        this.customerSkin = skin == null ? "" : skin;
         if (spawn == null) {
+            this.setCustomerSkinFromUsername(skin);
             this.customerTravelTime = -1;
             this.arrive();
             return;
@@ -418,7 +426,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
     public void onCustomerArrived(@Nullable PathfinderMob customer) {
         if (this.level == null || this.level.isClientSide() || this.hasCustomer || this.phase != Phase.TRAVEL) return;
         if (customer instanceof CustomerEntity customerEntity) {
-            customerEntity.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            customerEntity.discard();
         }
         this.customerTravelTime = -1;
         if (this.getCafeManager(this.level) == null || this.guestPlayer != null) {
@@ -516,6 +524,10 @@ public class CafeMenuBlockEntity extends BlockEntity {
             }
             lines.add(entry);
         }
+        int total = lines.stream().mapToInt(CafeMenuEntry::price).sum();
+        if (total > cafe.getMaxPrice()) {
+            return Component.translatable("message.cozyrestaurant.order.too_expensive", cafe.getMaxPrice());
+        }
         this.guestPlayer = player.getUUID();
         this.guestName = player.getGameProfile().getName();
         this.cafeManager = cafe.getBlockPos();
@@ -569,6 +581,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
         this.orderDeadline = -1;
         this.orderDuration = 0;
         this.eatTime = -1;
+        if (!this.leftOwing) this.eating.clear();
         this.setChangedForRender();
     }
 
@@ -582,14 +595,14 @@ public class CafeMenuBlockEntity extends BlockEntity {
     private boolean billGuestPresent() {
         if (this.bill == null || this.bill.isNpc() || !(this.level instanceof ServerLevel serverLevel)) return false;
         ServerPlayer guest = serverLevel.getServer().getPlayerList().getPlayer(this.bill.getGuest());
-        return guest != null && guest.level() == this.level && guest.distanceToSqr(this.worldPosition.getCenter()) <= LEFT_DISTANCE_SQR;
+        return this.bill.isDebt() ? this.isAround(guest) : this.isInCafe(serverLevel, guest);
     }
 
     // ---- Serving ----
 
     /** A staff member serves the plate in their hand. The plate has to hold exactly what was ordered. */
     public void handleServe(Player player, ItemStack handStack) {
-        if (this.level == null || this.phase != Phase.WAITING) return;
+        if (!(this.level instanceof ServerLevel serverLevel) || this.phase != Phase.WAITING) return;
         CafeManagerBlockEntity cafe = this.getCafeManager(this.level);
         if (cafe == null) {
             this.sendCustomerHome();
@@ -623,7 +636,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
         this.eatTime = 0;
         cafe.recordGuestServed();
         this.setPlate(true, false);
-        ((ServerLevel) this.level).sendParticles(ParticleTypes.HAPPY_VILLAGER,
+        serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                 this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 0.5, this.worldPosition.getZ() + 0.5, 5, 0.5, 0.5, 0.5, 1.0);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
         this.setChangedForRender();
@@ -670,8 +683,9 @@ public class CafeMenuBlockEntity extends BlockEntity {
         this.eating.clear();
         for (ItemStack food : plate) this.eating.add(food.copyWithCount(1));
         this.setPlate(true, false);
+        if (!(this.level instanceof ServerLevel serverLevel)) return;
         this.foodDeadline = this.level.getGameTime() + CozyCafe.CONFIG.servedFoodKeepTime.get();
-        ((ServerLevel) this.level).sendParticles(ParticleTypes.HAPPY_VILLAGER,
+        serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                 this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 0.5, this.worldPosition.getZ() + 0.5, 5, 0.5, 0.5, 0.5, 1.0);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
         if (this.order.isEmpty()) {
@@ -705,11 +719,10 @@ public class CafeMenuBlockEntity extends BlockEntity {
         ItemStack plate = dirty ? CozyRegistry.ItemRegistry.DIRTY_SERVING_PLATE.get().getDefaultInstance()
                 : ServingPlateItem.withItems(CozyRegistry.ItemRegistry.SERVING_PLATE.get().getDefaultInstance(), this.eating);
         giveOrDrop(player, plate);
+        this.eating.clear();
         this.setPlate(false, false);
-        if (this.leftOwing) {
-            this.leftOwing = false;
-            this.setChangedForRender();
-        }
+        this.leftOwing = false;
+        this.setChangedForRender();
         return true;
     }
 
@@ -797,6 +810,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
         }
         List<ItemStack> tips = new ArrayList<>();
         if (this.bill.isPaid()) {
+            this.countPayment();
             ItemStack earnings = this.bill.takeEarnings(tips);
             if (this.bill.isDebt() && !earnings.isEmpty()) cafe.payDebt(this.bill.getGuest(), earnings, earnings.getCount());
             if (earnings.isEmpty() && this.bill.isNpc()) {
@@ -816,7 +830,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
                 player.displayClientMessage(Component.translatable(this.bill.isClosed()
                         ? "message.cozyrestaurant.bill.collected_partial" : "message.cozyrestaurant.bill.collected").withStyle(ChatFormatting.GREEN), true);
             }
-        } else if (this.billGuestPresent()) {
+        } else if (!this.bill.isClosed() && this.billGuestPresent()) {
             player.displayClientMessage(Component.translatable("message.cozyrestaurant.bill.unpaid", this.bill.getGuestName()).withStyle(ChatFormatting.RED), true);
             fail(player);
             return;
@@ -862,15 +876,11 @@ public class CafeMenuBlockEntity extends BlockEntity {
     public void rateBill(ServerPlayer player, int stars) {
         if (this.bill == null || !player.getUUID().equals(this.bill.getGuest())) return;
         this.bill.setRating(stars);
-        this.countPayment();
         this.setChangedForRender();
     }
 
     private void attachBillListener() {
-        if (this.bill != null) this.bill.getPayment().addListener(container -> {
-            this.countPayment();
-            this.setChangedForRender();
-        });
+        if (this.bill != null) this.bill.getPayment().addListener(container -> this.setChangedForRender());
     }
 
     /** A bill that got paid (or closed with what was paid) goes into the shift report once. */
@@ -939,9 +949,13 @@ public class CafeMenuBlockEntity extends BlockEntity {
         this.leave(true);
     }
 
-    /** Called while the table block is being removed: the NPC leaves without touching the block. */
+    /** Called while the table block is being removed: the NPC leaves or player visit ends without touching the block. */
     public void onTableRemoved() {
-        this.leave(false);
+        if (this.guestPlayer != null) {
+            this.endPlayerVisit();
+        } else {
+            this.leave(false);
+        }
     }
 
     private void leave(boolean updateBlock) {
@@ -1078,7 +1092,14 @@ public class CafeMenuBlockEntity extends BlockEntity {
                 this.level.setBlock(this.worldPosition, state.setValue(CafeMenuBlock.BILL, this.bill != null), 3);
             }
         }
-        if (this.level != null) this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 3);
+        if (this.level != null && !this.isRemoved()) this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 3);
+    }
+
+    public void setCustomerProfileIfSameSkin(String name, GameProfile filledProfile) {
+        if (!this.isRemoved() && this.level != null && name.equals(this.customerSkin)) {
+            this.gameProfile = filledProfile;
+            this.setChangedForRender();
+        }
     }
 
     public void setCustomerSkinFromUsername(String name) {
@@ -1092,7 +1113,7 @@ public class CafeMenuBlockEntity extends BlockEntity {
                 if (profileOpt != null && profileOpt.isPresent()) {
                     GameProfile filledProfile = server.getSessionService().fillProfileProperties(profileOpt.get(), true);
                     server.execute(() -> {
-                        if (name.equals(this.customerSkin)) {
+                        if (!this.isRemoved() && this.level != null && name.equals(this.customerSkin)) {
                             this.gameProfile = filledProfile;
                             this.setChangedForRender();
                         }

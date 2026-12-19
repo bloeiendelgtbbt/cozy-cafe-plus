@@ -2,6 +2,8 @@ package io.github.chakyl.cozycafe.network;
 
 import io.github.chakyl.cozycafe.CozyCafe;
 import io.netty.buffer.Unpooled;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
@@ -73,6 +75,7 @@ public class EvilPacketsIHateThem {
     /**
      * Client side only; called from the client entrypoint.
      */
+    @Environment(EnvType.CLIENT)
     public static void registerClientReceivers() {
         clientbound(CAFE_FEEDBACK, ClientBoundCafeFeedbackPacket::new);
         clientbound(ROLES, ClientBoundRolesPacket::new);
@@ -82,11 +85,9 @@ public class EvilPacketsIHateThem {
         clientbound(HANDOVERS, ClientBoundHandoversPacket::new);
     }
 
+    @Environment(EnvType.CLIENT)
     private static void clientbound(ResourceLocation id, Function<FriendlyByteBuf, ? extends ClientHandled> decoder) {
-        ClientPlayNetworking.registerGlobalReceiver(id, (client, handler, buf, responseSender) -> {
-            ClientHandled packet = decoder.apply(buf);
-            client.execute(packet::handleOnClient);
-        });
+        ClientBridge.register(id, decoder);
     }
 
     private static ResourceLocation idOf(CozyPacket message) {
@@ -101,8 +102,23 @@ public class EvilPacketsIHateThem {
         return buf;
     }
 
+    @Environment(EnvType.CLIENT)
     public static void sendToServer(CozyPacket message) {
-        ClientPlayNetworking.send(idOf(message), write(message));
+        ClientBridge.send(idOf(message), write(message));
+    }
+
+    @Environment(EnvType.CLIENT)
+    private static final class ClientBridge {
+        private static void register(ResourceLocation id, Function<FriendlyByteBuf, ? extends ClientHandled> decoder) {
+            ClientPlayNetworking.registerGlobalReceiver(id, (client, handler, buf, responseSender) -> {
+                ClientHandled packet = decoder.apply(buf);
+                client.execute(packet::handleOnClient);
+            });
+        }
+
+        private static void send(ResourceLocation id, FriendlyByteBuf buf) {
+            ClientPlayNetworking.send(id, buf);
+        }
     }
 
     public static void sendToPlayer(CozyPacket message, ServerPlayer player) {

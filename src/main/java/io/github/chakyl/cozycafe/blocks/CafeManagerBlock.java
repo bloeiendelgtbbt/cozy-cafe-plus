@@ -48,7 +48,7 @@ public class CafeManagerBlock extends Block implements EntityBlock {
 
     @Nullable
     protected static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> createTickerHelper(BlockEntityType<A> serverType, BlockEntityType<E> clientType, BlockEntityTicker<? super E> ticker) {
-        return (BlockEntityTicker<A>) ticker;
+        return serverType == clientType ? (BlockEntityTicker<A>) ticker : null;
     }
 
     @Override
@@ -98,6 +98,8 @@ public class CafeManagerBlock extends Block implements EntityBlock {
         // Whoever places the manager owns the cafe (also after breaking and re-placing it).
         if (pPlacer instanceof Player player && pLevel.getBlockEntity(pPos) instanceof CafeManagerBlockEntity cafeEntity) {
             cafeEntity.setOwner(player.getUUID(), player.getGameProfile().getName());
+        } else if (pStack.hasTag() && pStack.getTag().contains("cafeData") && pLevel.getBlockEntity(pPos) instanceof CafeManagerBlockEntity cafeEntity) {
+            cafeEntity.markUpdated();
         }
     }
 
@@ -119,6 +121,9 @@ public class CafeManagerBlock extends Block implements EntityBlock {
 
     @Override
     public InteractionResult use(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, InteractionHand pHand, BlockHitResult pHit) {
+        if (pHand != InteractionHand.MAIN_HAND || pPlayer instanceof net.fabricmc.fabric.api.entity.FakePlayer) {
+            return InteractionResult.PASS;
+        }
         if (!pLevel.isClientSide) {
             if (pLevel.getBlockEntity(pPos) instanceof CafeManagerBlockEntity cafeManagerBlockEntity) {
                 ItemStack held = pPlayer.getItemInHand(pHand);
@@ -127,7 +132,6 @@ public class CafeManagerBlock extends Block implements EntityBlock {
                     cafeManagerBlockEntity.cashBill(pPlayer, held);
                     return InteractionResult.CONSUME;
                 }
-                if (pHand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
                 // Paying for lost (unhanded) bills out of pocket: right-click with the money.
                 if (!held.isEmpty() && cafeManagerBlockEntity.payBillsFromPocket((ServerPlayer) pPlayer, held)) {
                     return InteractionResult.CONSUME;

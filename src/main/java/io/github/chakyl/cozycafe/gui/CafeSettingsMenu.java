@@ -15,9 +15,9 @@ public class CafeSettingsMenu extends GhostSlotMenu {
         this(pContainerId, pPlayerInventory, pPlayerInventory.player.level().getBlockEntity(buf.readBlockPos()));
     }
 
-    public CafeSettingsMenu(int pContainerId, Inventory pPlayerInventory, BlockEntity entity) {
+    public CafeSettingsMenu(int pContainerId, Inventory pPlayerInventory, @org.jetbrains.annotations.Nullable BlockEntity entity) {
         super(CozyRegistry.MenuRegistry.CAFE_SETTINGS.get(), pContainerId, pPlayerInventory, entity);
-        this.ghost.setItem(0, this.blockEntity.getCurrency().copy());
+        if (this.blockEntity != null) this.ghost.setItem(0, this.blockEntity.getCurrency().copy());
     }
 
     public static void open(ServerPlayer player, CafeManagerBlockEntity cafe) {
@@ -26,6 +26,7 @@ public class CafeSettingsMenu extends GhostSlotMenu {
 
     @Override
     protected void offer(ItemStack stack) {
+        if (this.blockEntity == null) return;
         if (this.blockEntity.isOpen()) {
             // Prices are counted in the currency: changing it mid-shift would change every price at once.
             if (this.player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {

@@ -18,7 +18,7 @@ public class ClientBoundRolesPacket implements EvilPacketsIHateThem.ClientHandle
     }
 
     public ClientBoundRolesPacket(FriendlyByteBuf buffer) {
-        int size = buffer.readVarInt();
+        int size = Math.max(0, Math.min(buffer.readVarInt(), 4096));
         this.roles = new HashMap<>();
         for (int i = 0; i < size; i++) {
             UUID id = buffer.readUUID();

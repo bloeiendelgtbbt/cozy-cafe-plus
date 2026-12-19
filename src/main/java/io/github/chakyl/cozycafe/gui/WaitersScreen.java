@@ -34,7 +34,7 @@ public class WaitersScreen extends Screen implements io.github.chakyl.cozycafe.c
     private EditBox nameField;
     private final List<Button> removeButtons = new ArrayList<>();
     private int scroll = 0;
-    private int lastWaiterCount = -1;
+    private List<java.util.UUID> lastIds = List.of();
     private Component feedback;
     private int feedbackTicks = 0;
     private int left;
@@ -76,7 +76,7 @@ public class WaitersScreen extends Screen implements io.github.chakyl.cozycafe.c
         this.removeButtons.forEach(this::removeWidget);
         this.removeButtons.clear();
         List<CafeManagerBlockEntity.Waiter> waiters = this.cafe.getWaiters();
-        this.lastWaiterCount = waiters.size();
+        this.lastIds = waiters.stream().map(CafeManagerBlockEntity.Waiter::id).toList();
         this.scroll = Mth.clamp(this.scroll, 0, Math.max(0, waiters.size() - VISIBLE_ROWS));
         for (int i = 0; i < VISIBLE_ROWS && i + this.scroll < waiters.size(); i++) {
             CafeManagerBlockEntity.Waiter waiter = waiters.get(i + this.scroll);
@@ -103,10 +103,11 @@ public class WaitersScreen extends Screen implements io.github.chakyl.cozycafe.c
         this.nameField.tick();
         if (this.cafe.isRemoved() || this.minecraft.player == null
                 || this.minecraft.player.distanceToSqr(this.cafe.getBlockPos().getCenter()) > 100) {
-            this.onClose();
+            this.minecraft.setScreen(null);
             return;
         }
-        if (this.cafe.getWaiters().size() != this.lastWaiterCount) {
+        List<java.util.UUID> currentIds = this.cafe.getWaiters().stream().map(CafeManagerBlockEntity.Waiter::id).toList();
+        if (!currentIds.equals(this.lastIds)) {
             this.rebuildRemoveButtons();
         }
         if (this.feedbackTicks > 0 && --this.feedbackTicks == 0) {

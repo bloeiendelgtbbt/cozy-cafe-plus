@@ -69,16 +69,25 @@ public class CafeHandovers extends SavedData {
             tag.put("pos", NbtUtils.writeBlockPos(this.pos));
             tag.putUUID("holder", this.holder);
             tag.putString("holderName", this.holderName);
-            tag.put("remaining", this.remaining.save(new CompoundTag()));
+            tag.put("remaining", this.remaining.copyWithCount(1).save(new CompoundTag()));
+            tag.putInt("remainingAmount", this.remaining.getCount());
             tag.putLong("time", this.time);
             tag.putBoolean("notified", this.notified);
             return tag;
         }
 
+        @Nullable
         static Pending load(CompoundTag tag) {
-            return new Pending(tag.getUUID("cafe"), tag.getString("cafeName"), new ResourceLocation(tag.getString("dimension")),
+            if (!tag.hasUUID("cafe") || !tag.hasUUID("holder")) return null;
+            ResourceLocation dim = ResourceLocation.tryParse(tag.getString("dimension"));
+            if (dim == null) dim = net.minecraft.world.level.Level.OVERWORLD.location();
+            ItemStack remaining = ItemStack.of(tag.getCompound("remaining"));
+            if (!remaining.isEmpty() && tag.contains("remainingAmount", Tag.TAG_INT)) {
+                remaining = remaining.copyWithCount(tag.getInt("remainingAmount"));
+            }
+            return new Pending(tag.getUUID("cafe"), tag.getString("cafeName"), dim,
                     NbtUtils.readBlockPos(tag.getCompound("pos")), tag.getUUID("holder"), tag.getString("holderName"),
-                    ItemStack.of(tag.getCompound("remaining")), tag.getLong("time"), tag.getBoolean("notified"));
+                    remaining, tag.getLong("time"), tag.getBoolean("notified"));
         }
     }
 
@@ -137,9 +146,11 @@ public class CafeHandovers extends SavedData {
             List<ItemStack> amounts = new ArrayList<>();
             for (Tag t : tag.getList("amounts", Tag.TAG_COMPOUND)) {
                 CompoundTag item = (CompoundTag) t;
-                amounts.add(ItemStack.of(item).copyWithCount(item.getInt("amount")));
+                ItemStack stack = ItemStack.of(item);
+                if (!stack.isEmpty()) amounts.add(stack.copyWithCount(item.getInt("amount")));
             }
-            return new Summary(cafeId, cafeName, dimension, pos, tag.getUUID("holder"), tag.getString("holderName"), tag.getInt("count"), amounts);
+            UUID holder = tag.hasUUID("holder") ? tag.getUUID("holder") : new UUID(0L, 0L);
+            return new Summary(cafeId, cafeName, dimension, pos, holder, tag.getString("holderName"), tag.getInt("count"), amounts);
         }
 
         /** "12 Emerald, 3 Diamond" */
@@ -302,7 +313,8 @@ public class CafeHandovers extends SavedData {
         if (add.isEmpty()) return;
         for (ItemStack amount : amounts) {
             if (ItemStack.isSameItemSameTags(amount, add)) {
-                amount.grow(add.getCount());
+                long total = (long) amount.getCount() + add.getCount();
+                amount.setCount((int) Math.min(Integer.MAX_VALUE, total));
                 return;
             }
         }
@@ -383,7 +395,9 @@ public class CafeHandovers extends SavedData {
         CafeHandovers handovers = new CafeHandovers();
         for (Tag t : nbt.getList("bills", Tag.TAG_COMPOUND)) {
             CompoundTag tag = (CompoundTag) t;
-            handovers.bills.put(tag.getUUID("id"), Pending.load(tag));
+            if (!tag.hasUUID("id")) continue;
+            Pending pending = Pending.load(tag);
+            if (pending != null) handovers.bills.put(tag.getUUID("id"), pending);
         }
         return handovers;
     }

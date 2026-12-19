@@ -104,7 +104,7 @@ public class BillScreen extends AbstractContainerScreen<BillMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int star = this.hoveredStar((int) mouseX, (int) mouseY);
+        int star = button == 0 ? this.hoveredStar((int) mouseX, (int) mouseY) : 0;
         if (star > 0 && this.minecraft != null && this.minecraft.gameMode != null) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, star);
             if (this.minecraft.player != null) {

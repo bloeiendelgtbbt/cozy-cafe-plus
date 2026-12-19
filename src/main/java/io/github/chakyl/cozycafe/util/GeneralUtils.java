@@ -3,6 +3,8 @@ package io.github.chakyl.cozycafe.util;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,6 +23,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+@Environment(EnvType.CLIENT)
 public class GeneralUtils {
 
     public static String formatPrice(int number) {
@@ -97,7 +100,7 @@ public class GeneralUtils {
             BlockState blockState = blockItem.getBlock().defaultBlockState();
             BakedModel model = minecraft.getBlockRenderer().getBlockModel(blockState);
 
-            RandomSource random = RandomSource.create();
+            RandomSource random = RandomSource.create(42L);
             RenderType renderType = ItemBlockRenderTypes.getChunkRenderType(blockState);
 
             // Fit the block's real shape into its place: a cake stays big, a full block becomes a small cube.

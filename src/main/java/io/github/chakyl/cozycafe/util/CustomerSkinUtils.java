@@ -2,6 +2,8 @@ package io.github.chakyl.cozycafe.util;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.DefaultPlayerSkin;
@@ -20,6 +22,7 @@ import java.util.UUID;
  * until its skin texture is actually loaded (cached skins load immediately). If a skin can't be
  * loaded within {@link #LOAD_TIMEOUT_MS}, the default skin is used so the customer never stays invisible.
  */
+@Environment(EnvType.CLIENT)
 public class CustomerSkinUtils {
     private static final long LOAD_TIMEOUT_MS = 5000L;
     private static final Map<UUID, CustomerSkinInfo> SKIN_CACHE = new HashMap<>();
@@ -50,6 +53,7 @@ public class CustomerSkinUtils {
             // Still not loaded (no network, bad skin URL): fall back so the customer is visible.
             // If the download finishes later, the callback replaces this with the real skin.
             SKIN_CACHE.put(id, SKIN_DEFAULT);
+            PENDING_SINCE.remove(id);
             return SKIN_DEFAULT;
         }
         return null;

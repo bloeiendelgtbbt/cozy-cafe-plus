@@ -144,6 +144,7 @@
   "message.cozyrestaurant.order.sit_down": "Чтобы сделать заказ, сядьте рядом со столиком",
   "message.cozyrestaurant.order.table_busy": "Этот столик занят",
   "message.cozyrestaurant.order.bad_size": "В заказе должно быть от 1 до %s позиций",
+  "message.cozyrestaurant.order.too_expensive": "Сумма заказа не может превышать %s (больше не поместится в счёт)",
   "message.cozyrestaurant.order.bad_time": "Время ожидания — от 1 до %s минут",
   "message.cozyrestaurant.order.menu_changed": "Меню изменилось, откройте его заново",
   "message.cozyrestaurant.order.placed": "Заказ принят!",

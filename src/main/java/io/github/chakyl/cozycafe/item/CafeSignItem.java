@@ -28,10 +28,19 @@ public class CafeSignItem extends BlockItem {
 
         if (clickedBlockEntity instanceof CafeManagerBlockEntity) {
             if (!level.isClientSide) {
-                context.getItemInHand().getOrCreateTag().put("linkedManager", NbtUtils.writeBlockPos(clickedPos));
+                ItemStack held = context.getItemInHand();
+                if (held.getCount() > 1) {
+                    ItemStack linked = held.split(1);
+                    linked.getOrCreateTag().put("linkedManager", NbtUtils.writeBlockPos(clickedPos));
+                    if (context.getPlayer() != null) {
+                        io.github.chakyl.cozycafe.blockentities.CafeMenuBlockEntity.giveOrDrop(context.getPlayer(), linked);
+                    }
+                } else {
+                    held.getOrCreateTag().put("linkedManager", NbtUtils.writeBlockPos(clickedPos));
+                }
 
                 if (context.getPlayer() != null) {
-                    context.getPlayer().sendSystemMessage( Component.translatable("item.cozyrestaurant.cafe_sign.linked").withStyle(ChatFormatting.GREEN));
+                    context.getPlayer().sendSystemMessage(Component.translatable("item.cozyrestaurant.cafe_sign.linked").withStyle(ChatFormatting.GREEN));
                     if (context.getPlayer() instanceof ServerPlayer serverPlayer) {
                         serverPlayer.containerMenu.broadcastChanges();
                     }

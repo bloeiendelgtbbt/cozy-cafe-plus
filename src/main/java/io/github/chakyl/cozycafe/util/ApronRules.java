@@ -103,6 +103,10 @@ public final class ApronRules {
         WORE_APRON_LAST_TICK.remove(playerId);
     }
 
+    public static void clear() {
+        WORE_APRON_LAST_TICK.clear();
+    }
+
     private static void giveBack(ServerPlayer player, ItemStack stack) {
         player.getInventory().placeItemBackInInventory(stack);
     }

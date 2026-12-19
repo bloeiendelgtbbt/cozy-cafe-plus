@@ -46,7 +46,7 @@ public class BillMenu extends AbstractContainerMenu {
         this.tablePos = table.getBlockPos();
         this.table = table;
         this.bill = table.getBill();
-        this.payment = this.bill.getPayment();
+        this.payment = this.bill != null ? this.bill.getPayment() : new SimpleContainer(CafeBill.SLOTS);
         this.addSlots(inventory);
     }
 

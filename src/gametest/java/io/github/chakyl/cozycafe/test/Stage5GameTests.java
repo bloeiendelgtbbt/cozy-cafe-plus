@@ -507,4 +507,90 @@ public class Stage5GameTests implements FabricGameTest {
         helper.assertTrue(!cafe.payBillsFromPocket(waiter, new ItemStack(Items.EMERALD, 3)), "nothing to pay any more");
         helper.succeed();
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "largeBillsAndReviewsFixes")
+    public void largeBillsAndReviewFixes(GameTestHelper helper) {
+        ServerPlayer owner = survivalPlayer(helper);
+        ServerPlayer guest = survivalPlayer(helper);
+        Region region = TestClaims.create(helper, MANAGER, 6, owner);
+        CafeManagerBlockEntity cafe = openCafe(helper, owner);
+        CafeMenuBlockEntity table = placeTable(helper);
+        dress(owner);
+
+        // 1) >= 128 and == 256 items survive BillItem and CafeHandovers NBT save/load.
+        for (int amount : new int[]{200, 256, 320}) {
+            ItemStack bill = takeBill(helper, owner, cafe, amount);
+            net.minecraft.nbt.CompoundTag itemTag = bill.save(new net.minecraft.nbt.CompoundTag());
+            ItemStack reloaded = ItemStack.of(itemTag);
+            helper.assertTrue(io.github.chakyl.cozycafe.item.BillItem.earnings(reloaded).getCount() == amount,
+                    "BillItem earnings must keep " + amount + ", got " + io.github.chakyl.cozycafe.item.BillItem.earnings(reloaded).getCount());
+        }
+        io.github.chakyl.cozycafe.data.CafeHandovers handovers = io.github.chakyl.cozycafe.data.CafeHandovers.get(helper.getLevel().getServer());
+        net.minecraft.nbt.CompoundTag handoversTag = handovers.save(new net.minecraft.nbt.CompoundTag());
+        helper.assertTrue(handoversTag.getList("bills", 10).stream()
+                .map(t -> ((net.minecraft.nbt.CompoundTag) t).getInt("remainingAmount"))
+                .anyMatch(a -> a == 256), "CafeHandovers.Pending saves remainingAmount=256");
+        handovers.forgive(helper.getLevel().getServer(), cafe.getCafeId(), owner.getUUID());
+
+        // 2) Order total > 320 is refused, and accumulated debt > 320 bills in 320-item installments.
+        cafe.setOpen(false, true);
+        cafe.setPrice(0, 200);
+        cafe.setPrice(1, 200);
+        helper.assertTrue(cafe.toggleOpenFromMenu() == null, "cafe reopens");
+        seat(helper, guest);
+        helper.assertTrue(table.placeOrder(guest, List.of(new ItemStack(Items.BREAD), new ItemStack(Items.APPLE)), 5) != null,
+                "order totaling 400 (> 320) is refused");
+
+        cafe.addDebt(guest.getUUID(), guest.getGameProfile().getName(), new ItemStack(Items.EMERALD), 400);
+        table.requestOrderScreen(guest);
+        CafeBill debtBill = table.getBill();
+        helper.assertTrue(debtBill != null && debtBill.getSum() == 320, "debt bill caps installment at 320, got " + (debtBill == null ? null : debtBill.getSum()));
+        for (int slot = 0; slot < 5; slot++) debtBill.getPayment().setItem(slot, new ItemStack(Items.EMERALD, 64));
+        helper.assertTrue(debtBill.isPaid(), "320-emerald installment is payable in 5 slots");
+        table.handleCollectBill(owner);
+        helper.assertTrue(cafe.debtOf(guest.getUUID()) != null && cafe.debtOf(guest.getUUID()).getCount() == 80, "80 debt remains after paying 320");
+        cafe.forgiveDebt(guest.getUUID());
+        handovers.forgive(helper.getLevel().getServer(), cafe.getCafeId(), owner.getUUID());
+
+        // 3) Rating + withdrawing payment before leaving does NOT count in shift.earned().
+        seat(helper, guest);
+        helper.assertTrue(table.placeOrder(guest, List.of(new ItemStack(Items.CAKE)), 5) == null, "cake ordered");
+        serve(table, owner, new ItemStack(Items.CAKE));
+        table.handleTakeFood(guest);
+        table.handleClearPlate(owner);
+        issueBill(table, owner);
+        CafeBill bill = table.getBill();
+        bill.getPayment().setItem(0, new ItemStack(Items.EMERALD, 1));
+        table.rateBill(guest, 5);
+        long earnedBefore = cafe.getShift().earned().countOf(new ItemStack(Items.EMERALD));
+        bill.getPayment().setItem(0, ItemStack.EMPTY);
+        walkAway(helper, guest);
+        tick(helper, table, Stage3GameTests.awayLimit() + 20);
+        helper.assertTrue(cafe.getShift().earned().countOf(new ItemStack(Items.EMERALD)) == earnedBefore,
+                "withdrawn payment must not count as shift earnings");
+        cafe.forgiveDebt(guest.getUUID());
+        table.handleCollectBill(owner);
+
+        // 4) Doors stay protected by Privit when cafe is closed.
+        cafe.setOpen(false, true);
+        BlockPos door = helper.absolutePos(TABLE);
+        helper.assertTrue(!RegionPermissionChecker.isAllowed(UUID.randomUUID(), Rule.INTERACT_WITH_DOORS, door, helper.getLevel()),
+                "closed cafe keeps doors protected");
+
+        // 5) CafeSignBlock.getDrops saves linkedManager (not sign's ORIGIN) and handles null ORIGIN.
+        BlockPos signPos = new BlockPos(6, 2, 6);
+        helper.setBlock(signPos, CozyRegistry.BlockRegistry.CAFE_SIGN.get());
+        CafeSignBlockEntity sign = (CafeSignBlockEntity) helper.getBlockEntity(signPos);
+        BlockPos mgrAbs = helper.absolutePos(MANAGER);
+        sign.setLinkedManager(mgrAbs);
+        List<ItemStack> signDrops = net.minecraft.world.level.block.Block.getDrops(
+                helper.getBlockState(signPos), helper.getLevel(), helper.absolutePos(signPos), sign);
+        ItemStack signDrop = signDrops.stream().filter(s -> s.is(CozyRegistry.BlockRegistry.CAFE_SIGN.get().asItem())).findFirst().orElse(ItemStack.EMPTY);
+        helper.assertTrue(!signDrop.isEmpty() && signDrop.hasTag()
+                        && net.minecraft.nbt.NbtUtils.readBlockPos(signDrop.getTag().getCompound("linkedManager")).equals(mgrAbs),
+                "broken sign preserves linkedManager pos");
+
+        TestClaims.delete(helper, region, owner);
+        helper.succeed();
+    }
 }

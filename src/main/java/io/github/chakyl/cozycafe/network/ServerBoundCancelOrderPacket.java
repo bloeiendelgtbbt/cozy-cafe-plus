@@ -25,6 +25,7 @@ public class ServerBoundCancelOrderPacket implements EvilPacketsIHateThem.Server
     @Override
     public void handle(ServerPlayer player) {
         if (!player.serverLevel().isLoaded(this.tablePos)) return;
+        if (player.distanceToSqr(this.tablePos.getCenter()) > 64.0) return;
         if (player.serverLevel().getBlockEntity(this.tablePos) instanceof CafeMenuBlockEntity table) {
             table.cancelOrder(player);
         }

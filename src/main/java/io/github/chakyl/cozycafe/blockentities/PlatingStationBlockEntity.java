@@ -33,6 +33,12 @@ public class PlatingStationBlockEntity extends BlockEntity {
         return this.plateItem;
     }
 
+    public ItemStack takePlateItemForDrop() {
+        ItemStack dropped = this.plateItem;
+        this.plateItem = ItemStack.EMPTY;
+        return dropped;
+    }
+
     /**
      * Put a clean plate on the station, then add the order to it one item per click (any item, up to 6).
      * Empty hand: take the plate. Shift + empty hand: take the last item back off the plate.
@@ -87,7 +93,9 @@ public class PlatingStationBlockEntity extends BlockEntity {
 
     private void setChangedForRender() {
         this.setChanged();
-        this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 3);
+        if (this.level != null) {
+            this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 3);
+        }
     }
 
     @Override

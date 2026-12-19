@@ -87,9 +87,8 @@ public class CafeSignBlock extends Block implements EntityBlock {
                 if (tag.contains("linkedManager")) {
                     BlockPos savedPos = NbtUtils.readBlockPos(tag.getCompound("linkedManager"));
                     cafeSignBlockEntity.setLinkedManager(savedPos);
-                    if (level.getBlockEntity(savedPos) instanceof CafeManagerBlockEntity cafeManagerBlockEntity) {
+                    if (level.isLoaded(savedPos) && level.getBlockEntity(savedPos) instanceof CafeManagerBlockEntity cafeManagerBlockEntity) {
                         cafeManagerBlockEntity.setLinkedSign(pos);
-
                     }
                 }
             }
@@ -97,14 +96,26 @@ public class CafeSignBlock extends Block implements EntityBlock {
     }
 
     @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+            if (serverLevel.getBlockEntity(pos) instanceof CafeSignBlockEntity sign && sign.getLinkedManager() != null
+                    && serverLevel.isLoaded(sign.getLinkedManager())
+                    && serverLevel.getBlockEntity(sign.getLinkedManager()) instanceof CafeManagerBlockEntity cafe
+                    && pos.equals(cafe.getLinkedSign())) {
+                cafe.setLinkedSign(null);
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> drops = super.getDrops(state, builder);
-        BlockPos currentPos = BlockPos.containing(builder.getOptionalParameter(LootContextParams.ORIGIN));
-        if (currentPos != null) {
+        BlockEntity be = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (be instanceof CafeSignBlockEntity sign && sign.getLinkedManager() != null) {
             for (ItemStack stack : drops) {
                 if (stack.getItem() == this.asItem()) {
-                    CompoundTag tag = stack.getOrCreateTag();
-                    tag.put("linkedManager", NbtUtils.writeBlockPos(currentPos));
+                    stack.getOrCreateTag().put("linkedManager", NbtUtils.writeBlockPos(sign.getLinkedManager()));
                 }
             }
         }

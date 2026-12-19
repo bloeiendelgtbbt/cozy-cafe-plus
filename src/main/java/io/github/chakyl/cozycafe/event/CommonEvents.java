@@ -66,10 +66,13 @@ public class CommonEvents {
             ApronRules.forget(handler.getPlayer().getUUID());
             io.github.chakyl.cozycafe.data.CafeNews.playerLeft(server, handler.getPlayer().getUUID());
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> RoleTracker.reset());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            RoleTracker.reset();
+            ApronRules.clear();
+        });
         // Waiters may also serve a seated player guest, or give them the bill, by right-clicking the guest.
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (hand != InteractionHand.MAIN_HAND || !(entity instanceof ServerPlayer guest) || !(player instanceof ServerPlayer waiter)) {
+            if (hand != InteractionHand.MAIN_HAND || !(entity instanceof net.minecraft.world.entity.player.Player guestEntity) || guestEntity == player) {
                 return InteractionResult.PASS;
             }
             ItemStack stack = player.getItemInHand(hand);
@@ -77,9 +80,17 @@ public class CommonEvents {
                     && !io.github.chakyl.cozycafe.item.BillItem.isBlank(stack)) {
                 return InteractionResult.PASS;
             }
+            if (!(guestEntity instanceof ServerPlayer guest) || !(player instanceof ServerPlayer waiter)) {
+                return guestEntity.isPassenger() ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            }
             CafeMenuBlockEntity table = tableOf(guest);
             if (table == null) return InteractionResult.PASS;
-            io.github.chakyl.cozycafe.blocks.CafeMenuBlock.handleClick(table, waiter, stack);
+            if (io.github.chakyl.cozycafe.item.BillItem.isBlank(stack)) {
+                table.handleIssueBill(waiter, stack);
+            } else if (table.hasOrder() && !waiter.getUUID().equals(table.getGuestPlayer())) {
+                waiter.swing(InteractionHand.MAIN_HAND, true);
+                table.handleServe(waiter, stack);
+            }
             return InteractionResult.SUCCESS;
         });
 
@@ -97,26 +108,40 @@ public class CommonEvents {
 
     }
 
-    /** The table where this player is the current guest, if any. */
+    /** The table where this player is the current seated guest, if any. */
     @org.jetbrains.annotations.Nullable
     private static CafeMenuBlockEntity tableOf(ServerPlayer guest) {
         ServerLevel level = guest.serverLevel();
         for (BlockPos pos : List.copyOf(CafeIndex.tables(level.getServer()).getCafes(level))) {
             if (pos.distSqr(guest.blockPosition()) > 16 * 16 || !level.isLoaded(pos)) continue;
-            if (level.getBlockEntity(pos) instanceof CafeMenuBlockEntity table && guest.getUUID().equals(table.getGuestPlayer())) {
+            if (level.getBlockEntity(pos) instanceof CafeMenuBlockEntity table
+                    && guest.getUUID().equals(table.getGuestPlayer())
+                    && table.isSeatedHere(guest)) {
                 return table;
             }
         }
         return null;
     }
 
+    private static boolean isOpenCafe(Level level, @org.jetbrains.annotations.Nullable BlockPos managerPos, BlockPos fallbackPos) {
+        if (managerPos != null && level.isLoaded(managerPos)
+                && level.getBlockEntity(managerPos) instanceof CafeManagerBlockEntity linkedManager) {
+            return linkedManager.isOpen();
+        }
+        if (level instanceof ServerLevel serverLevel) {
+            CafeManagerBlockEntity cafe = io.github.chakyl.cozycafe.util.CafeLookup.cafeAt(serverLevel, fallbackPos);
+            return cafe != null && cafe.isOpen();
+        }
+        return false;
+    }
+
     private static boolean shouldCancelBreak(Level level, BlockEntity blockEntity) {
         if (blockEntity instanceof CafeManagerBlockEntity cafeManager) {
             return cafeManager.isOpen();
         } else if (blockEntity instanceof CafeSignBlockEntity cafeSign) {
-            return cafeSign.getLinkedManager() != null && level.getBlockEntity(cafeSign.getLinkedManager()) instanceof CafeManagerBlockEntity linkedManager && linkedManager.isOpen();
+            return isOpenCafe(level, cafeSign.getLinkedManager(), cafeSign.getBlockPos());
         } else if (blockEntity instanceof CafeMenuBlockEntity cafeMenu) {
-            return cafeMenu.getCafeManager() != null && level.getBlockEntity(cafeMenu.getCafeManager()) instanceof CafeManagerBlockEntity linkedManager && linkedManager.isOpen();
+            return isOpenCafe(level, cafeMenu.getCafeManager(), cafeMenu.getBlockPos());
         }
         return false;
     }

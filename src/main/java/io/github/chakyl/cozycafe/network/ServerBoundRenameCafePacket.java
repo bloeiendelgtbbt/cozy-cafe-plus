@@ -19,27 +19,28 @@ public class ServerBoundRenameCafePacket implements EvilPacketsIHateThem.ServerH
 
     public ServerBoundRenameCafePacket(FriendlyByteBuf buffer) {
         this.pos = buffer.readBlockPos();
-        this.name = buffer.readUtf();
+        this.name = buffer.readUtf(128);
     }
 
     @Override
     public void encode(FriendlyByteBuf buffer) {
         buffer.writeBlockPos(this.pos);
-        buffer.writeUtf(this.name);
+        buffer.writeUtf(this.name, 128);
     }
 
     @Override
     public void handle(ServerPlayer player) {
-        {
-            if (player != null) {
-                ServerLevel level = player.serverLevel();
-                if (level.isLoaded(this.pos)) {
-                    BlockEntity cafeManager = level.getBlockEntity(this.pos);
-                    if (cafeManager instanceof CafeManagerBlockEntity cafeManagerBlockEntity && io.github.chakyl.cozycafe.util.CafeAccess.checkManage(player, cafeManagerBlockEntity)) {
-                        cafeManagerBlockEntity.setCafeName(this.name.length() > 32 ? this.name.substring(0, 32) : this.name);
-                    }
-                }
+        if (player == null) return;
+        ServerLevel level = player.serverLevel();
+        if (!level.isLoaded(this.pos)) return;
+        BlockEntity cafeManager = level.getBlockEntity(this.pos);
+        if (cafeManager instanceof CafeManagerBlockEntity cafeManagerBlockEntity && io.github.chakyl.cozycafe.util.CafeAccess.checkManage(player, cafeManagerBlockEntity)) {
+            String clean = this.name.trim().replaceAll("[\\p{Cntrl}§]", "");
+            if (clean.isEmpty()) return;
+            if (clean.codePointCount(0, clean.length()) > 32) {
+                clean = clean.substring(0, clean.offsetByCodePoints(0, 32));
             }
+            cafeManagerBlockEntity.setCafeName(clean);
         }
     }
 }

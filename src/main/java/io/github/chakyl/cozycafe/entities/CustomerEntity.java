@@ -107,16 +107,17 @@ public class CustomerEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag nbt) {
         super.readAdditionalSaveData(nbt);
-        if (nbt.contains("targetMenuPos")) {
-            this.targetMenuPos = NbtUtils.readBlockPos(nbt.getCompound("targetMenuPos"));
-        }
-        if (nbt.contains("targetSignPos")) {
-            this.targetSignPos = NbtUtils.readBlockPos(nbt.getCompound("targetSignPos"));
-        }
+        this.targetMenuPos = nbt.contains("targetMenuPos") ? NbtUtils.readBlockPos(nbt.getCompound("targetMenuPos")) : null;
+        this.targetSignPos = nbt.contains("targetSignPos") ? NbtUtils.readBlockPos(nbt.getCompound("targetSignPos")) : null;
         this.travelTime = nbt.getInt("travelTime");
         if (nbt.contains("customerProfile")) {
             this.entityData.set(SKIN_PROFILE, nbt.getCompound("customerProfile"));
         }
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
     }
 
     /** Plain vanilla walking, as villagers do: steps, stairs and slabs, opening wooden doors and gates on the way. */
@@ -203,8 +204,7 @@ public class CustomerEntity extends PathfinderMob {
         @Override
         public boolean canContinueToUse() {
             BlockPos target = this.customer.getTargetMenuPos();
-            if (target == null) return false;
-            return !this.customer.getNavigation().isDone() && this.canReach(target);
+            return target != null && !this.customer.getNavigation().isDone();
         }
 
         @Override
@@ -213,7 +213,7 @@ public class CustomerEntity extends PathfinderMob {
         }
 
         private boolean canReach(BlockPos target) {
-            return this.customer.distanceToSqr(target.getX(), target.getY(), target.getZ()) <= 6.0D;
+            return this.customer.distanceToSqr(target.getX() + 0.5, target.getY(), target.getZ() + 0.5) <= 6.0D;
         }
 
         @Override
@@ -235,8 +235,11 @@ public class CustomerEntity extends PathfinderMob {
             }
 
             if (this.canReach(target)) {
-                if (this.customer.level().getBlockEntity(target) instanceof CafeMenuBlockEntity cafeMenuBlockEntity) {
+                if (this.customer.level().getBlockEntity(target) instanceof CafeMenuBlockEntity cafeMenuBlockEntity
+                        && cafeMenuBlockEntity.getPhase() == CafeMenuBlockEntity.Phase.TRAVEL) {
                     cafeMenuBlockEntity.onCustomerArrived(this.customer);
+                } else if (!this.customer.level().isClientSide) {
+                    this.customer.discard();
                 }
             }
         }

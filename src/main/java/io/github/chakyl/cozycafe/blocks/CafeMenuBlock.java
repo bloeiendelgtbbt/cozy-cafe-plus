@@ -48,7 +48,7 @@ public class CafeMenuBlock extends Block implements EntityBlock {
 
     @Nullable
     protected static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> createTickerHelper(BlockEntityType<A> serverType, BlockEntityType<E> clientType, BlockEntityTicker<? super E> ticker) {
-        return (BlockEntityTicker<A>) ticker;
+        return serverType == clientType ? (BlockEntityTicker<A>) ticker : null;
     }
 
     @Override
@@ -144,7 +144,15 @@ public class CafeMenuBlock extends Block implements EntityBlock {
     public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pMovedByPiston) {
         if (!pState.is(pNewState.getBlock()) && pLevel instanceof ServerLevel serverLevel) {
             if (serverLevel.getBlockEntity(pPos) instanceof CafeMenuBlockEntity table) {
-                if (table.getHasCustomer()) table.onTableRemoved();
+                if (pState.getValue(DIRTY)) {
+                    net.minecraft.world.Containers.dropItemStack(serverLevel, pPos.getX() + 0.5, pPos.getY() + 0.5, pPos.getZ() + 0.5,
+                            CozyRegistry.ItemRegistry.DIRTY_SERVING_PLATE.get().getDefaultInstance());
+                } else if (pState.getValue(DISH)) {
+                    ItemStack plate = io.github.chakyl.cozycafe.item.ServingPlateItem.withItems(
+                            CozyRegistry.ItemRegistry.SERVING_PLATE.get().getDefaultInstance(), table.getEating());
+                    net.minecraft.world.Containers.dropItemStack(serverLevel, pPos.getX() + 0.5, pPos.getY() + 0.5, pPos.getZ() + 0.5, plate);
+                }
+                table.onTableRemoved();
                 // Money a guest already put into the bill must not vanish with the table.
                 if (table.getBill() != null) net.minecraft.world.Containers.dropContents(serverLevel, pPos, table.getBill().getPayment());
             }

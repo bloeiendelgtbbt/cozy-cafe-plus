@@ -3,6 +3,8 @@ package io.github.chakyl.cozycafe.blockentities.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.chakyl.cozycafe.blockentities.PlatingStationBlockEntity;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -14,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
+@Environment(EnvType.CLIENT)
 public class PlatingStationBlockEntityRenderer implements BlockEntityRenderer<PlatingStationBlockEntity> {
     private final ItemRenderer itemRenderer;
 
