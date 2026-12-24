@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.11.8'
+    id 'fabric-loom' version '1.19.7'
 }
 
 version = project.mod_version
@@ -45,7 +45,7 @@ loom {
             name 'GameTest'
             source sourceSets.gametest
             vmArg '-Dfabric-api.gametest'
-            vmArg "-Dfabric-api.gametest.report-file=${project.buildDir}/junit-gametest.xml"
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('junit-gametest.xml').get().asFile.absolutePath}"
             runDir 'build/gametest'
         }
     }
@@ -61,8 +61,8 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // Privit (claims) and Sit are hard dependencies; Trinkets is optional at runtime (apron rules).
-    // Versions are Modrinth version ids: Privit 1.4.6, Trinkets 3.7.2, Sit r27, Cloth Config 11.1.136.
-    modImplementation "maven.modrinth:privit:vqpABti3"
+    // Versions are Modrinth version ids: Privit 1.5.1, Trinkets 3.7.2, Sit r27, Cloth Config 11.1.165.
+    modImplementation "maven.modrinth:privit:aQhBqOeU"
     modImplementation "maven.modrinth:trinkets:AHxQGtuC"
     modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-base:5.2.0"
     modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-entity:5.2.0"
@@ -70,7 +70,7 @@ dependencies {
     runtimeOnly "com.electronwill.night-config:core:3.8.3"
     runtimeOnly "com.electronwill.night-config:toml:3.8.3"
     modRuntimeOnly "maven.modrinth:bl4cks-sit:48GA44kI"
-    modRuntimeOnly "maven.modrinth:cloth-config:2xQdCMyG"
+    modRuntimeOnly "maven.modrinth:cloth-config:skiAGc3N"
     // Xaero's Minimap is optional (cafe waypoints) and client-only: compiled against, never on the server classpath.
     // For the dev client drop its jar into run/mods.
     modCompileOnly "maven.modrinth:xaeros-minimap:PTqhBV8t"
@@ -97,5 +97,5 @@ jar {
 
 // Privit claims made by a failed test would outlive it in the test world; start every test run from a fresh world.
 tasks.matching { it.name == 'runGametest' }.configureEach {
-    doFirst { delete file("${project.buildDir}/gametest/world") }
+    doFirst { delete layout.buildDirectory.dir('gametest/world') }
 }
