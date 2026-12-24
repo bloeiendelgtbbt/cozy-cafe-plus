@@ -13,22 +13,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.UUID;
 
 /**
- * Doors and fence gates inside a cafe's claim are always usable, by guests and by NPC customers alike,
- * whatever the claim's own rules say. Every Privit door/gate check (players, mobs) ends in this method.
- * Trapdoors stay under Privit's rules. Both descriptors are listed so the target is found in the dev
- * (Mojang names) and in the production (intermediary) environment.
+ * Inside an open cafe's Privit claim:
+ * - Doors and fence gates are usable by guests and NPC customers alike, whatever the claim's own rules say.
+ * - Containers are usable by the cafe's waiters (and owner) while the shift is open, so staff can take food to serve.
+ * When the cafe is closed, Privit's own region rules apply as usual. Trapdoors stay under Privit's rules.
  */
 @Mixin(targets = "dev.slarrties.privit.server.region.protection.RegionPermissionChecker", remap = false)
 public abstract class PrivitCafeDoorsMixin {
-    @Inject(method = {
-            "isAllowed(Ljava/util/UUID;Ldev/slarrties/privit/common/region/rule/Rule;Lnet/minecraft/core/BlockPos;Lnet/minecraft/server/level/ServerLevel;)Z",
-            "isAllowed(Ljava/util/UUID;Ldev/slarrties/privit/common/region/rule/Rule;Lnet/minecraft/class_2338;Lnet/minecraft/class_3218;)Z"
-    }, at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    @Inject(method = "isAllowed(Ljava/util/UUID;Ldev/slarrties/privit/common/region/rule/Rule;Lnet/minecraft/core/BlockPos;Lnet/minecraft/server/level/ServerLevel;)Z",
+            at = @At("HEAD"), cancellable = true, require = 1, remap = false)
     private static void cozyrestaurant$cafeDoorsAlwaysOpen(UUID player, Rule rule, BlockPos pos, ServerLevel level, CallbackInfoReturnable<Boolean> cir) {
-        if (rule != Rule.INTERACT_WITH_DOORS && rule != Rule.INTERACT_WITH_FENCE_GATES) return;
-        if (level != null && pos != null) {
+        if (level == null || pos == null) return;
+        if (rule == Rule.INTERACT_WITH_DOORS || rule == Rule.INTERACT_WITH_FENCE_GATES) {
             CafeManagerBlockEntity cafe = CafeLookup.cafeAt(level, pos);
             if (cafe != null && cafe.isOpen()) cir.setReturnValue(true);
+            return;
+        }
+        if (rule == Rule.INTERACT_WITH_CONTAINERS && player != null) {
+            CafeManagerBlockEntity cafe = CafeLookup.cafeAt(level, pos);
+            if (cafe != null && cafe.isOpen() && (cafe.isWaiter(player) || cafe.isOwner(player))) {
+                cir.setReturnValue(true);
+            }
         }
     }
 }

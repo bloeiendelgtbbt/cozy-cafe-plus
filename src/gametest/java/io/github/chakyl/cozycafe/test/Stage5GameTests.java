@@ -571,11 +571,23 @@ public class Stage5GameTests implements FabricGameTest {
         cafe.forgiveDebt(guest.getUUID());
         table.handleCollectBill(owner);
 
-        // 4) Doors stay protected by Privit when cafe is closed.
-        cafe.setOpen(false, true);
+        // 4) Doors stay protected by Privit when cafe is closed; waiters can open containers only while the shift is open.
+        ServerPlayer waiter = survivalPlayer(helper);
+        cafe.addWaiter(waiter.getUUID(), waiter.getGameProfile().getName());
         BlockPos door = helper.absolutePos(TABLE);
+        cafe.setOpen(false, true);
         helper.assertTrue(!RegionPermissionChecker.isAllowed(UUID.randomUUID(), Rule.INTERACT_WITH_DOORS, door, helper.getLevel()),
                 "closed cafe keeps doors protected");
+        helper.assertTrue(!RegionPermissionChecker.isAllowed(waiter.getUUID(), Rule.INTERACT_WITH_CONTAINERS, door, helper.getLevel()),
+                "closed cafe keeps containers protected from waiters");
+        helper.assertTrue(cafe.toggleOpenFromMenu() == null, "cafe reopens for container check");
+        helper.assertTrue(RegionPermissionChecker.isAllowed(waiter.getUUID(), Rule.INTERACT_WITH_CONTAINERS, door, helper.getLevel()),
+                "open cafe lets waiters open containers");
+        helper.assertTrue(!RegionPermissionChecker.isAllowed(guest.getUUID(), Rule.INTERACT_WITH_CONTAINERS, door, helper.getLevel()),
+                "open cafe still blocks guests from opening containers");
+        cafe.setOpen(false, true);
+        helper.assertTrue(!RegionPermissionChecker.isAllowed(waiter.getUUID(), Rule.INTERACT_WITH_CONTAINERS, door, helper.getLevel()),
+                "closing shift revokes waiter container access");
 
         // 5) CafeSignBlock.getDrops saves linkedManager (not sign's ORIGIN) and handles null ORIGIN.
         BlockPos signPos = new BlockPos(6, 2, 6);
